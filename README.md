@@ -20,7 +20,7 @@ original Samba README follows below, after the "About Samba" heading.
 > Domain Naming Master roles, the forest view of Netlogon and the SID
 > filtering inside the forest. Phase 4 makes every feature an option of
 > `smb.conf`, off by default (with none of them set, the DC behaves as a
-> DC of the Samba master branch), disables the Infrastructure Master
+> stock Samba 4.25 DC), disables the Infrastructure Master
 > role on a global catalog as Windows does, and adds conditional
 > forwarders and stub zones to the internal DNS server, the choice of the
 > partition of a new DNS zone, the AD Recycle Bin as Windows handles it
@@ -28,11 +28,14 @@ original Samba README follows below, after the "About Samba" heading.
 > and Computers. Several things are still missing, see
 > [Known limitations](#known-limitations).
 
-- Base: Samba `master` at commit `f6fddd2232c9` (4.26.0pre1, 2026-10-30)
-- Branch: `_Harden-Box-Multi-domains-supports-phase4`, on top of
-  `_Harden-Box-Multi-domains-supports-phase3` (itself on top of
-  `_Harden-Box-Multi-domains-supports-phase2` and
-  `_Harden-Box-Multi-domains-supports-phase1`)
+- Base: Samba `v4-25-test` (4.25.3, plus the `VERSION` bump to 4.25.4).
+  The commits were first written on `master` at commit `f6fddd2232c9`
+  (4.26.0pre1, 2026-10-30), then ported to 4.25 on 2026-12-12
+- Branch: `v4-25-test-multi-domains` (formerly
+  `_Harden-Box-Multi-domains-supports-phase1` to `phase4`, one branch per
+  phase)
+- Debian 13 packages and APT archive: see
+  [Installing with APT](#installing-with-apt)
 - Phase 1: 11 code commits for the multi-domain work, 1 commit that
   makes the DC advertise Active Directory Web Services (see
   [ADWS advertisement](#active-directory-web-services-adws-advertisement))
@@ -44,6 +47,29 @@ original Samba README follows below, after the "About Samba" heading.
   the restore of deleted objects from the Active Directory
   Administrative Center also needs the samba-adws branch
   `fix/restore-deleted-objects` (see [AD Recycle Bin](#ad-recycle-bin))
+
+
+Installing with APT
+-------------------
+
+The Debian 13 (trixie, amd64) packages of this branch replace Debian's
+Samba packages (same names, version `…+hardenN`). They are published in
+a signed APT archive served by GitHub Pages:
+
+```bash
+sudo apt install ca-certificates curl
+curl -fsSLo /tmp/hardensamba-samba.gpg https://hardensamba.github.io/Samba/hardensamba-samba.gpg \
+  && sudo install -m 0644 /tmp/hardensamba-samba.gpg /usr/share/keyrings/hardensamba-samba.gpg
+echo "deb [signed-by=/usr/share/keyrings/hardensamba-samba.gpg] https://hardensamba.github.io/Samba trixie main" \
+  | sudo tee /etc/apt/sources.list.d/hardensamba-samba.list
+printf 'Package: *\nPin: release o=HardenSamba-Samba\nPin-Priority: 990\n' \
+  | sudo tee /etc/apt/preferences.d/hardensamba-samba
+sudo apt update
+sudo apt full-upgrade
+```
+
+Building the packages, cutting a release and the details are in
+[harden/apt/README.md](harden/apt/README.md) (in French).
 
 
 Context

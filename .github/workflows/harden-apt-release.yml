@@ -1,0 +1,150 @@
+name: harden-apt-release
+
+# Publishes one released HardenSamba build of Samba into the signed APT archive
+# served from the gh-pages branch: the packages attached to the GitHub release,
+# the bytes the owner tested and published, never a second build of the same
+# version. The branch is the whole archive, so adding a version is a commit and
+# rolling back is reverting one.
+#
+# It runs when a release whose tag is vX.Y.Z-hardenN becomes final (published,
+# or a prerelease turned into a release), from the workflow at the release's
+# tag. The default branch of this fork is Samba's master and does not carry
+# this workflow, so there is no run by hand: a failed run is re-run from the
+# Actions tab.
+#
+# The signing key is a secret of the harden-release environment, which serves
+# vX.Y.Z-hardenN tags only and waits for the owner's approval, so a writer of
+# the repository can neither read it nor publish alone. harden/apt/README.md
+# says how harden/apt/make_apt_signing_key.sh sets it all up.
+
+on:
+  release:
+    # Not 'published', which also fires for a prerelease and misses a
+    # prerelease later turned into a release.
+    types: [released]
+
+permissions:
+  contents: write
+  pages: write
+
+# One publish at a time, in the order started: two at once would each read the
+# branch and lose a package. queue: max keeps every run that waits for approval;
+# the default keeps one pending run and cancels the one before it.
+concurrency:
+  group: harden-apt-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  apt:
+    if: >-
+      !github.event.release.prerelease &&
+      startsWith(github.event.release.tag_name, 'v') &&
+      contains(github.event.release.tag_name, '-harden')
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    environment: harden-release
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Install the archive tooling
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends apt-utils ca-certificates gh git gnupg gpgv
+
+      # Only the archive tooling is needed, not Samba's 300 MB of history.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: harden/apt
+          sparse-checkout-cone-mode: true
+
+      - name: Require the signing key
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [ -z "$APT_SIGNING_KEY" ]; then
+            echo "::error::APT_SIGNING_KEY is not set; run harden/apt/make_apt_signing_key.sh"
+            exit 1
+          fi
+
+      - name: Fetch the released packages and check they are the ones the release names
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh harden/apt/fetch_release_debs.sh "$TAG" "$RUNNER_TEMP/dist"
+
+      - name: Check out the published archive
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: archive
+
+      # A version already published keeps its bytes: a second binary under one
+      # version is a Hash Sum mismatch on every client that cached the index.
+      - name: Place the packages in the pool
+        run: |
+          pool=archive/pool/main/s/samba
+          mkdir -p "$pool"
+          for deb in "$RUNNER_TEMP"/dist/*.deb; do
+            target="$pool/$(basename "$deb")"
+            if [ ! -f "$target" ]; then
+              cp "$deb" "$target"
+            elif cmp -s "$deb" "$target"; then
+              echo "$(basename "$deb") is already published with these bytes"
+            else
+              echo "::error::$(basename "$deb") is already published with other bytes; a version's bytes never change"
+              exit 1
+            fi
+          done
+
+      # An ephemeral GNUPGHOME, destroyed below whatever happens. The key arrives
+      # on standard input, so it is never an argument.
+      - name: Sign the archive
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          export GNUPGHOME
+          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --quiet --import
+          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ { print $10; exit }')
+          sh harden/apt/apt_publish.sh "$PWD/archive" "$key"
+          gpg --export "$key" > archive/hardensamba-samba.gpg
+          touch archive/.nojekyll
+          cp harden/apt/archive-index.html archive/index.html
+
+      - name: Verify what was signed, with the public key alone
+        run: |
+          for release in archive/dists/*/InRelease; do
+            gpgv --keyring "$PWD/archive/hardensamba-samba.gpg" "$release"
+          done
+
+      - name: Publish the archive
+        run: |
+          git config --global --add safe.directory "$PWD/archive"
+          cd archive
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'nothing changed; not publishing'
+            exit 0
+          fi
+          git commit -m "Publish samba $TAG"
+          git push origin gh-pages
+
+      # A push made with the workflow's own token is not guaranteed to start a
+      # Pages build, and an archive that is pushed but not served helps nobody.
+      - name: Ask Pages to serve it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null
+
+      - name: Destroy the ephemeral GNUPGHOME
+        if: always()
+        run: |
+          if [ -n "${GNUPGHOME:-}" ] && [ -d "$GNUPGHOME" ]; then
+            gpgconf --kill all || true
+            find "$GNUPGHOME" -type f -exec shred -u {} + 2>/dev/null || true
+            rm -rf "$GNUPGHOME"
+          fi

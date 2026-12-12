@@ -22,8 +22,8 @@ dans [README.md](README.md), après la partie Harden-Box.
 > maître d'attribution des noms de domaine, la vue de la forêt dans
 > Netlogon et le filtrage de SID à l'intérieur de la forêt. La phase 4
 > fait de chaque fonctionnalité une option de `smb.conf`, désactivée par
-> défaut (sans aucune d'elles, le DC se comporte comme un DC de la
-> branche master de Samba), désactive le rôle de maître d'infrastructure
+> défaut (sans aucune d'elles, le DC se comporte comme un DC Samba
+> 4.25 d'origine), désactive le rôle de maître d'infrastructure
 > sur un catalogue global comme Windows, et ajoute au serveur DNS interne
 > les redirecteurs conditionnels et les zones de stub, le choix de la
 > partition d'une nouvelle zone DNS, la corbeille AD telle que Windows la
@@ -31,11 +31,15 @@ dans [README.md](README.md), après la partie Harden-Box.
 > ordinateurs Active Directory. Plusieurs points manquent encore, voir
 > [Limites connues](#limites-connues).
 
-- Base : `master` de Samba au commit `f6fddd2232c9` (4.26.0pre1, 30/10/2026)
-- Branche : `_Harden-Box-Multi-domains-supports-phase4`, au-dessus de
-  `_Harden-Box-Multi-domains-supports-phase3` (elle-même au-dessus de
-  `_Harden-Box-Multi-domains-supports-phase2` et
-  `_Harden-Box-Multi-domains-supports-phase1`)
+- Base : `v4-25-test` de Samba (4.25.3, plus le passage de `VERSION` à
+  4.25.4). Les commits ont d'abord été écrits sur `master` au commit
+  `f6fddd2232c9` (4.26.0pre1, 30/10/2026), puis reportés sur 4.25 le
+  12/12/2026
+- Branche : `v4-25-test-multi-domains` (anciennement
+  `_Harden-Box-Multi-domains-supports-phase1` à `phase4`, une branche par
+  phase)
+- Paquets Debian 13 et dépôt APT : voir
+  [Installation par APT](#installation-par-apt)
 - Phase 1 : 11 commits de code pour le multi-domaine, 1 commit qui fait
   annoncer Active Directory Web Services par le DC (voir
   [Annonce ADWS](#annonce-dactive-directory-web-services-adws)) et sa
@@ -50,6 +54,29 @@ dans [README.md](README.md), après la partie Harden-Box.
   d'administration Active Directory demande aussi la branche
   `fix/restore-deleted-objects` de samba-adws (voir
   [Corbeille AD](#corbeille-ad))
+
+
+Installation par APT
+--------------------
+
+Les paquets Debian 13 (trixie, amd64) de cette branche remplacent ceux de
+Samba dans Debian (mêmes noms, version `…+hardenN`). Ils sont publiés
+dans un dépôt APT signé, servi par GitHub Pages :
+
+```bash
+sudo apt install ca-certificates curl
+curl -fsSLo /tmp/hardensamba-samba.gpg https://hardensamba.github.io/Samba/hardensamba-samba.gpg \
+  && sudo install -m 0644 /tmp/hardensamba-samba.gpg /usr/share/keyrings/hardensamba-samba.gpg
+echo "deb [signed-by=/usr/share/keyrings/hardensamba-samba.gpg] https://hardensamba.github.io/Samba trixie main" \
+  | sudo tee /etc/apt/sources.list.d/hardensamba-samba.list
+printf 'Package: *\nPin: release o=HardenSamba-Samba\nPin-Priority: 990\n' \
+  | sudo tee /etc/apt/preferences.d/hardensamba-samba
+sudo apt update
+sudo apt full-upgrade
+```
+
+La construction des paquets, la publication d'une release et les détails
+sont dans [harden/apt/README.md](harden/apt/README.md).
 
 
 Contexte
