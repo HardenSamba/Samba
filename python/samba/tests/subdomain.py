@@ -538,6 +538,32 @@ class SubdomainTests(TestCase):
         self.assertEqual(sids, sorted(["%s-%d" % (s, security.DOMAIN_RID_ADMINISTRATOR)
                                        for s in (self.child_sid, self.parent_sid)]))
 
+    def test_well_known_sid_on_global_catalogs(self):
+        """Every domain has its own BUILTIN\\Administrators, so a global
+        catalog finds S-1-5-32-544 in its domain and in the partial
+        replica of the other domain: <SID=...> is our own object, on the
+        parent DC (the partial replica is below our NC) and on the child
+        DC (the partial replica of the forest root is above it)"""
+        self._sync_global_catalogs()
+        sid = security.SID_BUILTIN_ADMINISTRATORS
+
+        for (samdb, fqdn, account, domain_dn) in (
+                (self.parent, self.parent_fqdn, self.parent_account,
+                 self.parent_dn),
+                (self.child, self.child_fqdn, self.child_account,
+                 self.child_dn)):
+            gc = self._connect(fqdn, account, port=3268)
+            res = gc.search(base="", scope=ldb.SCOPE_SUBTREE,
+                            expression="(objectSid=%s)" % sid, attrs=[])
+            self.assertEqual(len(res), 2, "%s: %s" % (fqdn, res))
+
+            res = samdb.search(base="<SID=%s>" % sid, scope=ldb.SCOPE_BASE,
+                               attrs=[])
+            self.assertEqual(len(res), 1)
+            self.assertEqual(str(res[0].dn).lower(),
+                             ("CN=Administrators,CN=Builtin,%s" %
+                              domain_dn).lower())
+
     def test_partial_replica_backlinks(self):
         """The backlinks of the links replicated before their target
         (serverReference of the child DC, in the Configuration NC) are

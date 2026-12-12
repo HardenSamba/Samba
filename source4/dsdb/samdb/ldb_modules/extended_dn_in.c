@@ -54,6 +54,15 @@ struct extended_search_context {
 	struct ldb_dn *dn;
 	char *wellknown_object;
 	int extended_type;
+	/*
+	 * Set for a lookup by SID when we hold partial replicas: every NC
+	 * we hold, the ones we hold as a partial replica, and whether the
+	 * match found so far is in one of those.
+	 */
+	struct ldb_dn **ncs;
+	struct ldb_dn **partial_ncs;
+	bool basedn_partial;
+	bool partial_duplicate;
 };
 
 static const char *wkattr[] = {
@@ -63,6 +72,216 @@ static const char *wkattr[] = {
 };
 
 static const struct ldb_module_ops ldb_extended_dn_in_openldap_module_ops;
+
+/*
+ * Appends the DN in val to the NULL terminated array *ncs, unless it is
+ * invalid: one bad record must not break every lookup by SID.
+ */
+static int extended_dn_in_add_nc(struct ldb_context *ldb,
+				 struct ldb_dn ***ncs,
+				 unsigned int *count,
+				 const struct ldb_val *val)
+{
+	struct ldb_dn *dn = ldb_dn_from_ldb_val(*ncs, ldb, val);
+	struct ldb_dn **grown = NULL;
+
+	if (dn == NULL || !ldb_dn_validate(dn)) {
+		DBG_WARNING("ignoring the invalid NC '%.*s' of @PARTITION\n",
+			    (int)val->length, (const char *)val->data);
+		talloc_free(dn);
+		return LDB_SUCCESS;
+	}
+	grown = talloc_realloc(NULL, *ncs, struct ldb_dn *, *count + 2);
+	if (grown == NULL) {
+		return ldb_oom(ldb);
+	}
+	grown[*count] = dn;
+	grown[*count + 1] = NULL;
+	*ncs = grown;
+	*count += 1;
+	return LDB_SUCCESS;
+}
+
+/*
+ * Loads the NCs we hold, and the ones we hold as a partial replica,
+ * which only a global catalog of a multi-domain forest does. Every
+ * domain has its own BUILTIN groups and its own foreign security
+ * principals for the well-known SIDs, so such a SID is found once in
+ * our domain and once in the partial replica of every other domain of
+ * the forest. As on Windows, the object of our own domain is the one
+ * meant.
+ *
+ * Both arrays are left NULL when we hold no partial replica.
+ */
+static int extended_dn_in_load_ncs(struct ldb_module *module,
+				   TALLOC_CTX *mem_ctx,
+				   struct ldb_request *parent,
+				   struct ldb_dn ***_ncs,
+				   struct ldb_dn ***_partial_ncs)
+{
+	struct ldb_context *ldb = ldb_module_get_ctx(module);
+	static const char * const attrs[] = {
+		"partition", "partialReplica", NULL
+	};
+	struct ldb_result *res = NULL;
+	struct ldb_message_element *partitions = NULL;
+	struct ldb_message_element *partials = NULL;
+	struct ldb_dn **ncs = NULL;
+	struct ldb_dn **partial_ncs = NULL;
+	struct ldb_dn *dn = NULL;
+	unsigned int i, n_ncs = 0, n_partial = 0;
+	int ret;
+
+	*_ncs = NULL;
+	*_partial_ncs = NULL;
+
+	dn = ldb_dn_new(mem_ctx, ldb, "@PARTITION");
+	if (dn == NULL) {
+		return ldb_oom(ldb);
+	}
+	ret = dsdb_module_search_dn(module, mem_ctx, &res, dn, attrs,
+				    DSDB_FLAG_NEXT_MODULE, parent);
+	talloc_free(dn);
+	if (ret == LDB_ERR_NO_SUCH_OBJECT) {
+		return LDB_SUCCESS;
+	}
+	if (ret != LDB_SUCCESS) {
+		return ret;
+	}
+
+	partials = ldb_msg_find_element(res->msgs[0], "partialReplica");
+	if (partials == NULL || partials->num_values == 0) {
+		talloc_free(res);
+		return LDB_SUCCESS;
+	}
+	partitions = ldb_msg_find_element(res->msgs[0], "partition");
+
+	ncs = talloc_zero_array(mem_ctx, struct ldb_dn *, 1);
+	partial_ncs = talloc_zero_array(mem_ctx, struct ldb_dn *, 1);
+	if (ncs == NULL || partial_ncs == NULL) {
+		goto oom;
+	}
+
+	for (i = 0; i < partials->num_values; i++) {
+		ret = extended_dn_in_add_nc(ldb, &partial_ncs, &n_partial,
+					    &partials->values[i]);
+		if (ret != LDB_SUCCESS) {
+			goto failed;
+		}
+		ret = extended_dn_in_add_nc(ldb, &ncs, &n_ncs,
+					    &partials->values[i]);
+		if (ret != LDB_SUCCESS) {
+			goto failed;
+		}
+	}
+
+	/* "<casefolded DN>:<file>.ldb", or a DN alone, as partition_init.c */
+	for (i = 0; partitions != NULL && i < partitions->num_values; i++) {
+		struct ldb_val val = partitions->values[i];
+
+		if (val.length > 4 &&
+		    strncmp((const char *)&val.data[val.length - 4], ".ldb", 4) == 0) {
+			const char *colon = strrchr((const char *)val.data, ':');
+			if (colon == NULL) {
+				continue;
+			}
+			val.length = (const uint8_t *)colon - val.data;
+		}
+		ret = extended_dn_in_add_nc(ldb, &ncs, &n_ncs, &val);
+		if (ret != LDB_SUCCESS) {
+			goto failed;
+		}
+	}
+	talloc_free(res);
+
+	if (n_partial == 0) {
+		talloc_free(ncs);
+		talloc_free(partial_ncs);
+		return LDB_SUCCESS;
+	}
+	*_ncs = ncs;
+	*_partial_ncs = partial_ncs;
+	return LDB_SUCCESS;
+
+oom:
+	ret = ldb_oom(ldb);
+failed:
+	talloc_free(ncs);
+	talloc_free(partial_ncs);
+	talloc_free(res);
+	return ret;
+}
+
+/*
+ * A match is in a partial replica when the most specific NC that holds
+ * it is one: on a DC of a child domain, the partial replica of the
+ * parent domain DC=example,DC=com is above our own DC=child,... NC.
+ */
+static bool extended_dn_in_is_partial(struct extended_search_context *ac,
+				      struct ldb_dn *dn)
+{
+	struct ldb_dn *nc = NULL;
+	int nc_comps = -1;
+	unsigned int i;
+
+	for (i = 0; ac->ncs[i] != NULL; i++) {
+		int comps;
+
+		if (ldb_dn_compare_base(ac->ncs[i], dn) != 0) {
+			continue;
+		}
+		comps = ldb_dn_get_comp_num(ac->ncs[i]);
+		if (comps > nc_comps) {
+			nc = ac->ncs[i];
+			nc_comps = comps;
+		}
+	}
+	if (nc == NULL) {
+		return false;
+	}
+	for (i = 0; ac->partial_ncs[i] != NULL; i++) {
+		if (ldb_dn_compare(ac->partial_ncs[i], nc) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/*
+ * Called for each match of a lookup by SID when we hold partial
+ * replicas: returns true when the match is dealt with, false when it is
+ * a second match of our own NCs, which is the duplicate error.
+ */
+static bool extended_dn_in_prefer_local(struct extended_search_context *ac,
+					struct ldb_message *msg)
+{
+	bool partial = extended_dn_in_is_partial(ac, msg->dn);
+
+	if (ac->basedn == NULL) {
+		ac->basedn = talloc_steal(ac, msg->dn);
+		ac->basedn_partial = partial;
+		return true;
+	}
+	if (partial && !ac->basedn_partial) {
+		/* The copy of another domain's object: ours wins */
+		return true;
+	}
+	if (!partial && ac->basedn_partial) {
+		ac->basedn = talloc_steal(ac, msg->dn);
+		ac->basedn_partial = false;
+		ac->partial_duplicate = false;
+		return true;
+	}
+	if (partial) {
+		/*
+		 * Only copies from other domains so far: ambiguous,
+		 * unless an object of our own NCs comes later
+		 */
+		ac->partial_duplicate = true;
+		return true;
+	}
+	return false;
+}
 
 /* An extra layer of indirection because LDB does not allow the original request to be altered */
 
@@ -119,6 +338,10 @@ static int extended_base_callback(struct ldb_request *req, struct ldb_reply *are
 
 	switch (ares->type) {
 	case LDB_REPLY_ENTRY:
+		if (ac->partial_ncs != NULL &&
+		    extended_dn_in_prefer_local(ac, ares->message)) {
+			break;
+		}
 		if (ac->basedn) {
 			/* we have more than one match! This can
 			   happen as S-1-5-17 appears twice in a
@@ -187,6 +410,14 @@ static int extended_base_callback(struct ldb_request *req, struct ldb_reply *are
 		break;
 
 	case LDB_REPLY_DONE:
+
+		if (ac->partial_duplicate) {
+			const char *str = talloc_asprintf(req, "Duplicate base-DN matches found for '%s'",
+							  ldb_dn_get_extended_linearized(req, ac->dn, 1));
+			ldb_set_errstring(ldb_module_get_ctx(ac->module), str);
+			return ldb_module_done(ac->req, NULL, NULL,
+					       LDB_ERR_NO_SUCH_OBJECT);
+		}
 
 		if (!ac->basedn) {
 			const char *str = talloc_asprintf(req, "Base-DN '%s' not found",
@@ -612,6 +843,8 @@ static int extended_dn_in_fix(struct ldb_module *module, struct ldb_request *req
 	const char *base_dn_filter = NULL;
 	const char * const *base_dn_attrs = NULL;
 	char *wellknown_object = NULL;
+	struct ldb_dn **ncs = NULL;
+	struct ldb_dn **partial_ncs = NULL;
 	static const char *no_attr[] = {
 		NULL
 	};
@@ -695,6 +928,12 @@ static int extended_dn_in_fix(struct ldb_module *module, struct ldb_request *req
 			base_dn_scope = LDB_SCOPE_SUBTREE;
 			base_dn_attrs = no_attr;
 
+			ret = extended_dn_in_load_ncs(module, req, req,
+						      &ncs, &partial_ncs);
+			if (ret != LDB_SUCCESS) {
+				return ret;
+			}
+
 		} else if (wkguid_val) {
 			char *wkguid_dup;
 			char *tail_str;
@@ -745,6 +984,8 @@ static int extended_dn_in_fix(struct ldb_module *module, struct ldb_request *req
 		ac->dn = dn;
 		ac->basedn = NULL;  /* Filled in if the search finds the DN by SID/GUID etc */
 		ac->wellknown_object = wellknown_object;
+		ac->ncs = talloc_steal(ac, ncs);
+		ac->partial_ncs = talloc_steal(ac, partial_ncs);
 
 		/* If the base DN was an extended DN (perhaps a well known
 		 * GUID) then search for that, so we can proceed with the original operation */
