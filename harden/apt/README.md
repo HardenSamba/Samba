@@ -37,9 +37,17 @@ sudo apt full-upgrade
 Les fonctions HardenSamba sont désactivées par défaut. Elles s'activent dans
 `smb.conf` (`harden:*`, `adws:advertise`) : voir [README-fr.md](../../README-fr.md).
 
+La clé qui signe le dépôt est « HardenSamba Samba archive » (RSA 4096, expire
+le 12/12/2031), d'empreinte :
+
+```
+0C8166E9AB160BACFB3E5C631E38E9930D8CBCE5
+```
+
 `gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg` affiche l'empreinte
-de la clé qui signe le dépôt. `apt download <paquet>` récupère un paquet dont la
-somme `sha256` se retrouve dans le fichier `SHA256SUMS` de la release.
+de la clé téléchargée : elle doit être celle-ci. `apt download <paquet>` récupère
+un paquet dont la somme `sha256` se retrouve dans le fichier `SHA256SUMS` de la
+release.
 
 ## 2. Construire les paquets
 

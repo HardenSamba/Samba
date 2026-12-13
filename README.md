@@ -68,6 +68,15 @@ sudo apt update
 sudo apt full-upgrade
 ```
 
+The archive is signed by the key "HardenSamba Samba archive" (RSA 4096,
+expires 2031-12-12). To check the downloaded key,
+`gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg` must print
+this fingerprint:
+
+```
+0C8166E9AB160BACFB3E5C631E38E9930D8CBCE5
+```
+
 Building the packages, cutting a release and the details are in
 [harden/apt/README.md](harden/apt/README.md) (in French).
 

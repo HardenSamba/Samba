@@ -75,6 +75,15 @@ sudo apt update
 sudo apt full-upgrade
 ```
 
+Le dépôt est signé par la clé « HardenSamba Samba archive » (RSA 4096,
+expire le 12/12/2031). Pour vérifier la clé téléchargée :
+`gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg` doit afficher
+cette empreinte :
+
+```
+0C8166E9AB160BACFB3E5C631E38E9930D8CBCE5
+```
+
 La construction des paquets, la publication d'une release et les détails
 sont dans [harden/apt/README.md](harden/apt/README.md).
 
