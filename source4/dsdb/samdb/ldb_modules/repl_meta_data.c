@@ -4816,6 +4816,29 @@ static int replmd_delete_internals(struct ldb_module *module, struct ldb_request
 	/* This supports us noticing an incoming isDeleted and acting on it */
 	if (re_delete) {
 		SMB_ASSERT(deletion_state > OBJECT_NOT_DELETED);
+
+		if (deletion_state == OBJECT_TOMBSTONE &&
+		    dsdb_harden_recycle_bin(ldb) &&
+		    !ldb_msg_check_string_attribute(old_msg, "isRecycled",
+						    "TRUE") &&
+		    dsdb_attribute_by_lDAPDisplayName(schema,
+						      "isRecycled") != NULL) {
+			/*
+			 * "harden:recycle bin": we don't see the Recycle
+			 * Bin enabled (yet: the Configuration NC may
+			 * come after the NC of this object), but the
+			 * DC that deleted this object did. A tombstone
+			 * has isRecycled (Samba, and Windows since 2008
+			 * R2, set it whether the Recycle Bin is enabled
+			 * or not), a deleted object of the Recycle Bin
+			 * does not. Stripping it here would be an
+			 * originating update, which would replicate
+			 * back and recycle it in the whole forest:
+			 * keep it as a deleted object.
+			 */
+			deletion_state = OBJECT_DELETED;
+		}
+
 		next_deletion_state = deletion_state;
 	}
 
