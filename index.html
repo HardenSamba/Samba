@@ -36,7 +36,9 @@ Sauvegardez le contrôleur (<code>samba-tool domain backup offline</code>) avant
 <p>Les fonctions HardenSamba sont désactivées par défaut ; elles s'activent dans
 <code>smb.conf</code> (<code>harden:*</code>, <code>adws:advertise</code>), voir le
 <a href="https://github.com/HardenSamba/Samba/blob/v4-25-test-multi-domains/README-fr.md">README</a>.</p>
-<p><code>gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg</code> affiche l'empreinte de la clé qui signe ce dépôt.</p>
+<p>La clé qui signe ce dépôt est « HardenSamba Samba archive » (RSA 4096, expire le 12/12/2031).
+<code>gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg</code> doit afficher l'empreinte
+<code>0C8166E9AB160BACFB3E5C631E38E9930D8CBCE5</code>.</p>
 
 <h2 lang="en">English</h2>
 <p lang="en">Samba AD with the HardenSamba patches, for Debian 13 (trixie), amd64. The packages replace

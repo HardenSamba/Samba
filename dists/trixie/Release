@@ -1,20 +1,20 @@
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Sun, 13 Dec 2026 17:07:24 +0000
+Date: Sun, 13 Dec 2026 23:46:57 +0000
 Description: Samba AD with the HardenSamba patches, for Debian 13
 Label: HardenSamba-Samba
 Origin: HardenSamba-Samba
 Suite: trixie
 MD5Sum:
- 2a9e0257d4b867617aae22b33c73f5b3            50055 main/binary-amd64/Packages
- ee98212dbbc64c9ae1045da1fc6079ea            12554 main/binary-amd64/Packages.gz
+ b4022472014a096d7551b9e54eb84fc0           100111 main/binary-amd64/Packages
+ 5c04de9a67162f19e934ed1f30ad9aef            20053 main/binary-amd64/Packages.gz
 SHA1:
- 526dd30b2d56d1d7995547f04a022e564348a8ae            50055 main/binary-amd64/Packages
- eecfa92189f9f47ab116b3c86f555d691361be68            12554 main/binary-amd64/Packages.gz
+ 09f76e156fbc43a22462defaa25bc17736c68f72           100111 main/binary-amd64/Packages
+ b0eedd8deea07e3822b67b302126d9e76cde763c            20053 main/binary-amd64/Packages.gz
 SHA256:
- 2127c4b065b4ae6c39bae2a959b1166341cab4f48eaf9f1148638ae2ebd12f80            50055 main/binary-amd64/Packages
- 515e06d8689247aad22bc51821e9a8750a89322ef63e6b5e9a68b8ed34c9cd82            12554 main/binary-amd64/Packages.gz
+ 2958cda02e35e070a981c275b11f5e6592b0299d5926039cfac29eedaa3d46df           100111 main/binary-amd64/Packages
+ 864ec46165e5dec8152146681196ea7acbd528389f0bef465adb45c91b53cece            20053 main/binary-amd64/Packages.gz
 SHA512:
- 30c72830497e66606cddd4f480d49b35b1c5e4199ab14966ebba31d8d96a2425754b1f6ff7f531f470d7926aafeee9fbb90fa15fc6d9d7f7b50948f7eb8f23b9            50055 main/binary-amd64/Packages
- da1c7f664f388b4aea925b512ff3933b7c144c7f4ed39c675bfb77171a61dc2c7025045262b83b52ea280278561976c0278bb6460ea01a656bdb7f07bb938320            12554 main/binary-amd64/Packages.gz
+ a04c23109efdc8dcd753d8ffa1adc0397a5edfe43545c4deb1564ab9705d84e06ebbb59e921a80b4b8d06a5751990866c5a28f98965cb01a5d19bb02df1bffc7           100111 main/binary-amd64/Packages
+ fb171b0ce01f737e23f3cf8402eb57d4c365707ebb117cbabaec051072a5661d21c9baa66f78c1362adbf28d6f50e7927fcb903eb6d001b9aa0b1fc3494fb2bf            20053 main/binary-amd64/Packages.gz
