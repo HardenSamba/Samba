@@ -38,6 +38,8 @@ from samba.auth import system_session, admin_session
 from samba.netcmd import CommandError
 from samba.netcmd.fsmo import get_fsmo_roleowner
 from samba.colour import c_RED, c_DARK_YELLOW, c_DARK_CYAN, c_DARK_GREEN
+from samba.harden import recycle_bin as harden_recycle_bin
+from samba.harden import RECYCLE_BIN_FEATURE_GUID
 
 def dump_attr_values(vals):
     """Stringify a value list, using utf-8 if possible (which some tests
@@ -224,16 +226,37 @@ class dbcheck(object):
         else:
             self.rid_set_dn = None
 
+        # "harden:recycle bin": the lifetimes as Windows reads them,
+        # and the Recycle Bin as Windows handles it once enabled
+        self.harden_recycle_bin = harden_recycle_bin(getattr(samdb, "lp",
+                                                             None))
+
         ntds_service_dn = "CN=Directory Service,CN=Windows NT,CN=Services,%s" % \
                           self.samdb.get_config_basedn().get_linearized()
         res = samdb.search(base=ntds_service_dn,
                            scope=ldb.SCOPE_BASE,
                            expression="(objectClass=nTDSService)",
-                           attrs=["tombstoneLifetime"])
+                           attrs=["tombstoneLifetime",
+                                  "msDS-DeletedObjectLifetime"])
         if "tombstoneLifetime" in res[0]:
             self.tombstoneLifetime = int(res[0]["tombstoneLifetime"][0])
+        elif self.harden_recycle_bin:
+            # [MS-ADTS] 6.1.1.2.4.1.2: 60 days when not set
+            self.tombstoneLifetime = 60
         else:
             self.tombstoneLifetime = 180
+
+        self.deletedObjectLifetime = self.tombstoneLifetime
+        self.recycle_bin_enabled = False
+        if self.harden_recycle_bin:
+            # at least 2 days, as dsdb_tombstone_lifetime() and
+            # dsdb_deleted_object_lifetime() read them
+            self.tombstoneLifetime = max(self.tombstoneLifetime, 2)
+            dol = int(res[0].get("msDS-DeletedObjectLifetime", [0])[0])
+            if dol == 0:
+                dol = self.tombstoneLifetime
+            self.deletedObjectLifetime = max(dol, 2)
+            self.recycle_bin_enabled = self.is_recycle_bin_enabled()
 
         self.compatibleFeatures = []
         self.requiredFeatures = []
@@ -251,6 +274,39 @@ class dbcheck(object):
             (enum, estr) = e6.args
             if enum != ldb.ERR_NO_SUCH_OBJECT:
                 raise
+
+    def is_recycle_bin_enabled(self):
+        """Is the Recycle Bin enabled in the forest (the Partitions
+        container lists it), or for this DC (our nTDSDSA object)?"""
+        for dn in (self.naming_dn, self.ntds_dsa):
+            res = self.samdb.search(base=dn, scope=ldb.SCOPE_BASE,
+                                    attrs=["msDS-EnabledFeature"])
+            for value in res[0].get("msDS-EnabledFeature", []):
+                try:
+                    fres = self.samdb.search(
+                        base=value.decode('utf8'), scope=ldb.SCOPE_BASE,
+                        attrs=["msDS-OptionalFeatureGUID"])
+                except ldb.LdbError:
+                    continue
+                if "msDS-OptionalFeatureGUID" not in fres[0]:
+                    continue
+                guid = ndr_unpack(misc.GUID,
+                                  fres[0]["msDS-OptionalFeatureGUID"][0])
+                if str(guid) == RECYCLE_BIN_FEATURE_GUID:
+                    return True
+        return False
+
+    def is_kept_deleted_object(self, msg):
+        """With "harden:recycle bin" and the Recycle Bin enabled, is msg
+        a deleted object of the Recycle Bin (isDeleted without
+        isRecycled), which keeps its links for a restore?"""
+        if not self.recycle_bin_enabled:
+            return False
+        if 'isDeleted' not in msg or \
+           str(msg['isDeleted'][0]).upper() != 'TRUE':
+            return False
+        return not ('isRecycled' in msg and
+                    str(msg['isRecycled'][0]).upper() == 'TRUE')
 
     def get_wellknown_dn_cached(self, nc_root, wkguid):
         h_nc = self.hash_well_known.get(str(nc_root))
@@ -1378,6 +1434,8 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
 
             guidstr = str(misc.GUID(guid))
             attrs = ['isDeleted', 'replPropertyMetaData']
+            if self.recycle_bin_enabled:
+                attrs.append('isRecycled')
 
             if (str(attrname).lower() == 'msds-hasinstantiatedncs') and (obj.dn == self.ntds_dsa):
                 fixing_msDS_HasInstantiatedNCs = True
@@ -1418,7 +1476,12 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
             is_deleted = 'isDeleted' in obj and str(obj['isDeleted'][0]).upper() == 'TRUE'
             target_is_deleted = 'isDeleted' in res[0] and str(res[0]['isDeleted'][0]).upper() == 'TRUE'
 
-            if is_deleted and obj.dn not in self.deleted_objects_containers and linkID:
+            # "harden:recycle bin", once enabled: a deleted object keeps
+            # its links, and the links to it, until it is recycled, so
+            # that a restore brings them back (MS-ADTS 3.1.1.5.5.1.2
+            # Deleted-Object Requirements)
+            if is_deleted and obj.dn not in self.deleted_objects_containers and linkID \
+               and not self.is_kept_deleted_object(obj):
                 # A fully deleted object should not have any linked
                 # attributes. (MS-ADTS 3.1.1.5.5.1.1 Tombstone
                 # Requirements and 3.1.1.5.5.1.3 Recycled-Object
@@ -1426,7 +1489,8 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
                 self.err_undead_linked_attribute(obj, attrname, val)
                 error_count += 1
                 continue
-            elif target_is_deleted and not self.is_deleted_objects_dn(dsdb_dn) and linkID:
+            elif target_is_deleted and not self.is_deleted_objects_dn(dsdb_dn) and linkID \
+                 and not self.is_kept_deleted_object(res[0]):
                 # the target DN is not allowed to be deleted, unless the target DN is the
                 # special Deleted Objects container
                 error_count += 1
@@ -1870,7 +1934,18 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
             self.report("Fixed attribute '%s' of '%s'\n" % (sd_attr, dn))
         self.samdb.set_session_info(self.system_session_info)
 
-    def is_expired_tombstone(self, dn, repl_val):
+    def deleted_lifetime_delta(self, is_recycled):
+        """How long, in seconds, a deleted object lives after the change
+        that made it what it is (its deletion, or its recycling)."""
+        tombstone_delta = self.tombstoneLifetime * (24 * 60 * 60)
+        if self.recycle_bin_enabled and not is_recycled:
+            # "harden:recycle bin": a deleted object of the Recycle Bin
+            # is recycled after the deleted-object lifetime, then
+            # removed after the tombstone lifetime
+            tombstone_delta += self.deletedObjectLifetime * (24 * 60 * 60)
+        return tombstone_delta
+
+    def is_expired_tombstone(self, dn, repl_val, is_recycled=True):
         if self.check_expired_tombstones:
             # This is not the default, it's just
             # used to keep dbcheck tests work with
@@ -1890,6 +1965,18 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
         current_time = time.time()
 
         tombstone_delta = self.tombstoneLifetime * (24 * 60 * 60)
+        if self.recycle_bin_enabled:
+            tombstone_delta = self.deleted_lifetime_delta(is_recycled)
+            if is_recycled:
+                # removed a tombstone lifetime after it was recycled
+                # (a deleted object is recycled after the deleted-
+                # object lifetime, a tombstone when the Recycle Bin
+                # was enabled)
+                isRecycled = self.find_repl_attid(
+                    repl, drsuapi.DRSUAPI_ATTID_isRecycled)
+                if isRecycled is not None:
+                    delete_time = max(delete_time, samba.nttime2unix(
+                        isRecycled.originating_change_time))
 
         delta = current_time - delete_time
         if delta <= tombstone_delta:
@@ -1932,6 +2019,10 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
         delete_time = samba.nttime2unix(isDeleted.originating_change_time)
 
         tombstone_delta = self.tombstoneLifetime * (24 * 60 * 60)
+        if self.recycle_bin_enabled:
+            # "harden:recycle bin": a deleted object changes when it is
+            # recycled, after the deleted-object lifetime
+            tombstone_delta = self.deleted_lifetime_delta(False)
 
         found = []
         for o in repl.ctr.array:
@@ -2350,6 +2441,10 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
                       "systemFlags"):
                 add_attr(a)
 
+        if self.recycle_bin_enabled and 'isdeleted' in lc_attrs:
+            # a deleted object or a recycled object?
+            add_attr("isRecycled")
+
         need_replPropertyMetaData = False
         if '*' in lc_attrs:
             need_replPropertyMetaData = True
@@ -2443,7 +2538,9 @@ newSuperior: %s""" % (str(from_dn), str(to_rdn), str(to_base)))
                 error_count += 1
                 self.err_changes_after_deletion(dn, repl_meta_data_val)
                 return error_count
-            if self.is_expired_tombstone(dn, repl_meta_data_val):
+            if self.is_expired_tombstone(
+                    dn, repl_meta_data_val,
+                    is_recycled=not self.is_kept_deleted_object(obj)):
                 return error_count
 
         for attrname in obj:

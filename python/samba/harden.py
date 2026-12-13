@@ -23,6 +23,10 @@ none of these options set, the DC behaves as an upstream Samba DC.
 """
 
 MULTI_DOMAIN_FOREST = "harden:multi-domain forest"
+RECYCLE_BIN = "harden:recycle bin"
+
+# msDS-OptionalFeatureGUID of the Recycle Bin Feature ([MS-ADTS] 3.1.1.9)
+RECYCLE_BIN_FEATURE_GUID = "766ddcd8-acd0-445e-f3b9-a7f9b6744f2a"
 
 
 def lp_bool(lp, name, default=False):
@@ -45,3 +49,8 @@ def lp_bool(lp, name, default=False):
 def multi_domain_forest(lp):
     """Is the support of multi-domain forests enabled?"""
     return lp_bool(lp, MULTI_DOMAIN_FOREST)
+
+
+def recycle_bin(lp):
+    """Is the AD Recycle Bin handled as Windows does?"""
+    return lp_bool(lp, RECYCLE_BIN)
