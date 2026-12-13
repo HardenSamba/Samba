@@ -1537,15 +1537,18 @@ schemaUpdateNow: 1
                                                          current_time,
                                                          tombstone_lifetime)
 
-    def recycle_bin_convert(self):
-        """recycle_bin_convert() -> (converted, num_recycled)
+    def recycle_bin_convert(self, clock_skew=None):
+        """recycle_bin_convert(clock_skew=300) -> (converted, num_recycled)
 
         "harden:recycle bin": once the Recycle Bin is enabled in the
         forest, turn the tombstones of the NCs this DC holds a writable
         copy of, made before it was enabled, into recycled objects, and
         list the feature on our nTDSDSA object (done once per DC, the
-        KCC runs it)."""
-        return dsdb._dsdb_recycle_bin_convert(self)
+        KCC runs it). The deletions of the clock_skew seconds before the
+        enablement are left alone, as deletions of the Recycle Bin."""
+        if clock_skew is None:
+            return dsdb._dsdb_recycle_bin_convert(self)
+        return dsdb._dsdb_recycle_bin_convert(self, clock_skew)
 
     def create_own_rid_set(self):
         """create a RID set for this DSA"""

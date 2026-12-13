@@ -5322,8 +5322,8 @@ int dsdb_recycle_bin_state(struct ldb_context *ldb, bool *forest,
   the rootdse module), in a transaction. converted is false when there
   was nothing to do (not enabled in the forest, or done already).
  */
-int dsdb_recycle_bin_convert(struct ldb_context *ldb, bool *converted,
-			     uint32_t *num_recycled)
+int dsdb_recycle_bin_convert(struct ldb_context *ldb, uint32_t clock_skew,
+			     bool *converted, uint32_t *num_recycled)
 {
 	struct dsdb_extended_recycle_bin_convert *op = NULL;
 	struct ldb_result *ext_res = NULL;
@@ -5336,6 +5336,7 @@ int dsdb_recycle_bin_convert(struct ldb_context *ldb, bool *converted,
 	if (op == NULL) {
 		return ldb_oom(ldb);
 	}
+	op->clock_skew = clock_skew;
 
 	ret = ldb_transaction_start(ldb);
 	if (ret != LDB_SUCCESS) {

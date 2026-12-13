@@ -288,6 +288,14 @@ class RecycleBinTests(RecycleBinTestCase):
                                  attrs=["msDS-EnabledFeature"])
         return [str(v) for v in res[0].get("msDS-EnabledFeature", [])]
 
+    def _unlist_feature(self, features):
+        m = ldb.Message()
+        m.dn = ldb.Dn(self.system, self.system.get_dsServiceName())
+        m["msDS-EnabledFeature"] = ldb.MessageElement(
+            features, ldb.FLAG_MOD_DELETE, "msDS-EnabledFeature")
+        self.system.modify(m)
+        self.assertEqual(self._feature_on_ntds_dsa(), [])
+
     def test_convert(self):
         """The conversion a DC runs (from its KCC) when it sees the
         Recycle Bin enabled in the forest: only the tombstones deleted
@@ -308,17 +316,23 @@ class RecycleBinTests(RecycleBinTestCase):
         # as on a DC that did not see the feature yet
         features = self._feature_on_ntds_dsa()
         self.assertEqual(len(features), 1)
-        m = ldb.Message()
-        m.dn = ldb.Dn(self.system, self.system.get_dsServiceName())
-        m["msDS-EnabledFeature"] = ldb.MessageElement(
-            features, ldb.FLAG_MOD_DELETE, "msDS-EnabledFeature")
-        self.system.modify(m)
-        self.assertEqual(self._feature_on_ntds_dsa(), [])
+        self._unlist_feature(features)
 
-        # conv_old_guid, and enable_ro_guid: the activation left it as
-        # in a partial replica, it is writable now (as on a DC that
-        # holds its NC)
-        self.assertEqual(self.system.recycle_bin_convert(), (True, 2))
+        # the tombstones were made seconds before the enablement: with
+        # the default clock skew (as the KCC runs it) they are taken as
+        # deletions of the Recycle Bin on a DC whose clock runs behind,
+        # and left alone
+        self.assertEqual(self.system.recycle_bin_convert(), (True, 0))
+        msg = self._deleted(self.conv_old_guid, ["isRecycled"])
+        self.assertNotIn("isRecycled", msg)
+        self.assertEqual(self._feature_on_ntds_dsa(), features)
+        self._unlist_feature(features)
+
+        # without the margin: conv_old_guid, and enable_ro_guid (the
+        # activation left it as in a partial replica, it is writable
+        # now, as on a DC that holds its NC)
+        self.assertEqual(self.system.recycle_bin_convert(clock_skew=0),
+                         (True, 2))
 
         msg = self._deleted(self.conv_old_guid, ["isRecycled"])
         self.assertEqual(str(msg["isRecycled"][0]), "TRUE")
@@ -333,7 +347,8 @@ class RecycleBinTests(RecycleBinTestCase):
 
         # once
         self._strip_isrecycled(self.conv_old_guid)
-        self.assertEqual(self.system.recycle_bin_convert(), (False, 0))
+        self.assertEqual(self.system.recycle_bin_convert(clock_skew=0),
+                         (False, 0))
         msg = self._deleted(self.conv_old_guid, ["isRecycled"])
         self.assertNotIn("isRecycled", msg)
 

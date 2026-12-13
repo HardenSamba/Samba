@@ -1415,17 +1415,19 @@ static PyObject *py_dsdb_recycle_bin_convert(PyObject *self, PyObject *args)
 {
 	PyObject *py_ldb;
 	struct ldb_context *ldb;
+	unsigned int clock_skew = DSDB_RECYCLE_BIN_CLOCK_SKEW;
 	bool converted = false;
 	uint32_t num_recycled = 0;
 	int ret;
 
-	if (!PyArg_ParseTuple(args, "O", &py_ldb)) {
+	if (!PyArg_ParseTuple(args, "O|I", &py_ldb, &clock_skew)) {
 		return NULL;
 	}
 
 	PyErr_LDB_OR_RAISE(py_ldb, ldb);
 
-	ret = dsdb_recycle_bin_convert(ldb, &converted, &num_recycled);
+	ret = dsdb_recycle_bin_convert(ldb, clock_skew, &converted,
+				       &num_recycled);
 	PyErr_LDB_ERROR_IS_ERR_RAISE(py_ldb_get_exception(), ret, ldb);
 
 	return Py_BuildValue("(OI)", converted ? Py_True : Py_False,
@@ -1955,7 +1957,7 @@ static PyMethodDef py_dsdb_methods[] = {
 		" -> RID" },
 	{ "_dsdb_recycle_bin_convert", (PyCFunction)py_dsdb_recycle_bin_convert,
 		METH_VARARGS,
-		"_dsdb_recycle_bin_convert(samdb)"
+		"_dsdb_recycle_bin_convert(samdb, clock_skew=300)"
 		" -> (converted, num_recycled)" },
 	{ "_dsdb_load_udv_v2", (PyCFunction)py_dsdb_load_udv_v2, METH_VARARGS, NULL },
 	{ "user_account_control_flag_bit_to_string",

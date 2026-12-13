@@ -374,7 +374,19 @@ struct dsdb_extended_allocate_rid {
  */
 #define DSDB_EXTENDED_RECYCLE_BIN_CONVERT "1.3.6.1.4.1.7165.4.4.11"
 
+/*
+ * The deletions of the clock_skew seconds before the Recycle Bin was
+ * enabled are taken as deletions of the Recycle Bin, and left alone: an
+ * object deleted just after the enablement, on a DC whose clock runs
+ * behind, carries an earlier originating time than the enablement.
+ * Every tombstone made at a forest functional level of 2008 R2 or more
+ * already has isRecycled, so a tombstone without it is far older.
+ */
+#define DSDB_RECYCLE_BIN_CLOCK_SKEW 300
+
 struct dsdb_extended_recycle_bin_convert {
+	/* in: see DSDB_RECYCLE_BIN_CLOCK_SKEW, in seconds */
+	uint32_t clock_skew;
 	/* out: true if the tombstones were converted by this call */
 	bool converted;
 	/* out: the number of tombstones that got isRecycled */

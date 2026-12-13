@@ -2256,6 +2256,16 @@ static int rootdse_extended_recycle_bin_convert(struct ldb_module *module,
 		return ldb_module_done(req, NULL, NULL, LDB_SUCCESS);
 	}
 
+	/*
+	 * the deletions of the last op->clock_skew seconds before the
+	 * enablement may be deletions of the Recycle Bin made on a DC
+	 * whose clock runs behind: leave them alone
+	 */
+	if (enabled_time > (NTTIME)op->clock_skew * 10000000) {
+		enabled_time -= (NTTIME)op->clock_skew * 10000000;
+	} else {
+		enabled_time = 0;
+	}
 	ret = rootdse_recycle_tombstones(module, tmp_ctx, enabled_time,
 					 &op->num_recycled, req);
 	if (ret != LDB_SUCCESS) {

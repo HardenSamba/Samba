@@ -366,7 +366,10 @@ writable copy of, deleted before that time. Every other DC does the same
 for its own NCs (those of a child domain, its DomainDnsZones) when its
 KCC sees the feature on the Partitions container (it checks every 5
 minutes), then lists the feature on its own nTDSDSA object, as the DC
-that enabled it did, so that it happens once. An RODC and the partial
+that enabled it did, so that it happens once. That DC leaves alone the
+deletions of the 5 minutes before the enablement: on a DC whose clock
+runs behind, an object deleted just after it carries an earlier time,
+and it is a deleted object of the Recycle Bin. An RODC and the partial
 replicas of a global catalog are left alone: they get `isRecycled` by
 replication. The Deleted Objects containers are never recycled. A DC
 that receives a deleted object (without `isRecycled`) before the

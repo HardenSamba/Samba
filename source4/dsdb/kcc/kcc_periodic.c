@@ -710,7 +710,8 @@ static NTSTATUS kccsrv_recycle_bin_convert(struct kccsrv_service *s)
 		return NT_STATUS_OK;
 	}
 
-	ret = dsdb_recycle_bin_convert(s->samdb, &converted, &num_recycled);
+	ret = dsdb_recycle_bin_convert(s->samdb, DSDB_RECYCLE_BIN_CLOCK_SKEW,
+				       &converted, &num_recycled);
 	if (ret != LDB_SUCCESS) {
 		DBG_ERR("Failed to recycle the tombstones for the Recycle "
 			"Bin: %s\n", ldb_errstring(s->samdb));

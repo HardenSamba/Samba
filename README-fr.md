@@ -387,7 +387,10 @@ Chaque autre DC fait de même pour ses propres NC (ceux d'un domaine
 enfant, ses DomainDnsZones) quand son KCC voit la fonctionnalité sur le
 conteneur Partitions (il vérifie toutes les 5 minutes), puis l'inscrit
 sur son propre objet nTDSDSA, comme le DC qui l'a activée, pour que cela
-n'ait lieu qu'une fois. Un RODC et les réplicas partiels d'un catalogue
+n'ait lieu qu'une fois. Ce DC ne touche pas aux suppressions des 5
+minutes qui précèdent l'activation : sur un DC dont l'horloge retarde,
+un objet supprimé juste après porte une heure antérieure, et c'est un
+objet supprimé de la corbeille. Un RODC et les réplicas partiels d'un catalogue
 global ne sont pas touchés : ils reçoivent `isRecycled` par
 réplication. Les conteneurs Deleted Objects ne sont jamais recyclés. Un
 DC qui reçoit un objet supprimé (sans `isRecycled`) avant le NC
