@@ -5685,13 +5685,23 @@ static int samldb_prim_group_users_check(struct samldb_ctx *ac)
 	struct ldb_result *res_users = NULL;
 	const char * const attrs[] = { "objectSid", "isDeleted", NULL };
 	const char * const noattrs[] = { NULL };
+	uint32_t dsdb_flags = DSDB_FLAG_NEXT_MODULE | DSDB_SEARCH_SHOW_DELETED;
 
 	ldb = ldb_module_get_ctx(ac->module);
+
+	if (dsdb_harden_recycle_bin(ldb)) {
+		/*
+		 * Once the Recycle Bin is enabled, the Show Deleted
+		 * control hides the recycled objects: the garbage
+		 * collection could not remove them
+		 */
+		dsdb_flags |= DSDB_SEARCH_SHOW_RECYCLED;
+	}
 
 	/* Finds out the SID/RID of the SAM object */
 	ret = dsdb_module_search_dn(ac->module, ac, &res, ac->req->op.del.dn,
 					attrs,
-					DSDB_FLAG_NEXT_MODULE | DSDB_SEARCH_SHOW_DELETED,
+					dsdb_flags,
 					ac->req);
 	if (ret != LDB_SUCCESS) {
 		return ret;
