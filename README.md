@@ -322,6 +322,12 @@ listed it, the restore of a deleted object failed once it was enabled
 `harden:recycle bin = yes`, set on every DC of the forest, a DC behaves
 as a Windows DC ([MS-ADTS] 3.1.1.5.5, 3.1.1.5.3.7 and 3.1.1.9.1).
 
+**Before enabling it**, every DC of the forest (all the domains) must
+run this build with `harden:recycle bin = yes` (restart samba after the
+change). A DC without the option keeps seeing the Recycle Bin disabled:
+it strips the deleted objects it receives as tombstones, and that change
+replicates back and recycles them in the whole forest.
+
 **Enabling it** (forest functional level 2008 R2 or higher, by an
 Enterprise Admin; it can't be disabled). From a Windows machine with
 the HardenSamba ADWS service (samba-adws branch
@@ -349,7 +355,38 @@ Once enabled:
 |---|---|---|---|---|
 | deleted object (for `msDS-DeletedObjectLifetime`, else the tombstone lifetime) | `TRUE` | absent | kept; the links are deactivated (hidden without the `LDAP_SERVER_SHOW_DEACTIVATED_LINK` control) | yes, with its attributes and links |
 | recycled object (removed after the tombstone lifetime) | `TRUE` | `TRUE` | removed, as for a tombstone | no (`unwillingToPerform`) |
-| tombstone made before the Recycle Bin was enabled | `TRUE` | `TRUE` (set when the feature is enabled) | removed | no |
+| tombstone made before the Recycle Bin was enabled | `TRUE` | `TRUE` | removed | no |
+
+**The tombstones.** Samba, and Windows since 2008 R2, set `isRecycled`
+on every tombstone they make, whether the Recycle Bin is enabled or not:
+such a tombstone already is a recycled object, and stays one. Only the
+tombstones of older DCs lack it. When the Recycle Bin is enabled, the DC
+that enables it gives `isRecycled` to those of the NCs it holds a
+writable copy of, deleted before that time. Every other DC does the same
+for its own NCs (those of a child domain, its DomainDnsZones) when its
+KCC sees the feature on the Partitions container (it checks every 5
+minutes), then lists the feature on its own nTDSDSA object, as the DC
+that enabled it did, so that it happens once. An RODC and the partial
+replicas of a global catalog are left alone: they get `isRecycled` by
+replication. The Deleted Objects containers are never recycled. A DC
+that receives a deleted object (without `isRecycled`) before the
+Configuration NC that says the feature is enabled keeps it as a deleted
+object instead of stripping it.
+
+**The lifetimes** are on
+`CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,...`:
+`tombstoneLifetime` (60 days when it is not set, as on Windows; the
+provisioning sets 180) and `msDS-DeletedObjectLifetime` (the tombstone
+lifetime when it is not set), both at least 2 days. Once the Recycle Bin
+is enabled, the daily garbage collection recycles the deleted objects
+after the deleted-object lifetime, and removes the recycled objects a
+tombstone lifetime after they were recycled; before, a deleted object is
+a tombstone, removed after the tombstone lifetime. A global catalog does
+not recycle the deleted objects of its partial replicas: the DCs of
+their domain do, and the change replicates. `samba-tool dbcheck`, with
+the option in `smb.conf`, uses the same lifetimes and does not report
+(nor `--fix`) the links of the deleted objects, and those that point to
+them, which a restore brings back.
 
 Deleting a deleted object (emptying the Recycle Bin) makes it a recycled
 object. A restore is one modify of the deleted object, as on Windows:
@@ -874,9 +911,9 @@ Known limitations
   of a multi-domain forest: a DC without it behaves as a DC of the
   master branch and refuses the intra-forest trusts. The same for the
   DNS options on the DCs that hold the partitions of the conditional
-  forwarders and stub zones, and for `harden:recycle bin` once the
-  Recycle Bin is enabled (a DC without it can't restore a deleted
-  object).
+  forwarders and stub zones, and for `harden:recycle bin` before the
+  Recycle Bin is enabled (a DC without it strips the deleted objects it
+  receives, and that recycles them in the whole forest).
 - **Stub zones:** they are resolved by forwarding the queries to their
   master servers. The SOA, NS and glue records are not transferred and
   refreshed as on Windows, and the console shows no records in them.
@@ -1067,6 +1104,12 @@ Changes in detail
 | 58 | `s4:dsdb:dns_notify: watch the DomainDnsZones of the domain of a child DC` | `source4/dsdb/samdb/ldb_modules/dns_notify.c` | The DNS server of a child DC did not reload its zones when a zone of its own DomainDnsZones changed (the forest root one was watched). |
 | 59 | `samba-tool dns: conditional forwarders, stub zones and the zone partitions` | `python/samba/netcmd/dns.py` | `zonecreate --type --master --forwarder-timeout --no-recursion --not-ds-integrated`, `--dns-directory-partition=legacy` and its default from `smb.conf`; `zonelist --forwarder --stub`. |
 | 60 | `selftest: test the phase 4 DNS and one-level options on subdom_dc` | `selftest/target/Samba4.pm`, `python/samba/tests/dns_harden.py` (new), `python/samba/tests/onelevel_order.py` (new), `source4/selftest/tests.py` | The DNS and one-level options on `subdom_dc`, `samba.tests.dns_harden` (6 tests) and `samba.tests.onelevel_order` (3 tests). |
+| 61 | `s4:dsdb: the tombstone lifetime as Windows reads it ("harden:recycle bin")` | `source4/dsdb/common/util.c` | 60 days when `tombstoneLifetime` is not set, 2 days at least (`dsdb_tombstone_lifetime()`); the provisioning still writes 180. |
+| 62 | `s4:dsdb: recycle the tombstones on every DC ("harden:recycle bin")` | `source4/dsdb/common/util.c`, `source4/dsdb/samdb/samdb.h`, `source4/dsdb/samdb/ldb_modules/rootdse.c`, `source4/dsdb/kcc/kcc_periodic.c`, `garbage_collect_tombstones.c`, `source4/dsdb/pydsdb.c`, `source4/setup/schema_samba4.ldif`, `python/samba/samdb.py` | Only the tombstones of the writable NCs, deleted before the activation, are recycled (the activation failed on a global catalog); every other DC recycles those of its own NCs once, from its KCC (new `DSDB_EXTENDED_RECYCLE_BIN_CONVERT`, `SamDB.recycle_bin_convert()`), and lists the feature on its nTDSDSA object; the garbage collection recycles only once the Recycle Bin is enabled, and not in a partial replica. |
+| 63 | `s4:dsdb:repl_meta_data: keep an incoming deleted object of the Recycle Bin` | `source4/dsdb/samdb/ldb_modules/repl_meta_data.c` | A DC that does not see the feature yet no longer strips an incoming deleted object (without `isRecycled`), which recycled it in the whole forest. |
+| 64 | `s4:dsdb:samldb: let the garbage collection remove a recycled object` | `source4/dsdb/samdb/ldb_modules/samldb.c` | The delete of a recycled object failed ("did not find base dn"): the recycled objects were never removed. |
+| 65 | `python:dbcheck: the lifetimes and the kept links of the Recycle Bin` | `python/samba/harden.py`, `python/samba/dbchecker.py` | The lifetimes as the DC reads them; the links of a deleted object, and those to it, are no longer reported (nor removed by `--fix`); the expiry of the deleted and recycled objects. |
+| 66 | `python:tests: recycle_bin: the conversion, the lifetimes, GC and dbcheck` | `python/samba/tests/recycle_bin.py` | 20 tests, on three domains provisioned by the test. |
 
 samba-adws, branch `fix/restore-deleted-objects` (on top of
 `fix/get-forwards-visibility-controls`), commit `e4d2182`
@@ -1180,13 +1223,14 @@ Phase 4:
 | `test_stub_zone` | a stub zone in ForestDnsZones: in the stub list, of type stub, resolved through its master |
 | `test_disabled_on_parent` | the parent DC, without the options, refuses a conditional forwarder (`WERR_CALL_NOT_IMPLEMENTED`), as the master branch does |
 | `samba.tests.onelevel_order` (`subdom_dc`) | the children of an OU (OUs and contacts with mixed-case names created in random order) come back sorted by name, also through the pages of a paged search (page size 7), and an explicit `server_sort` (reverse) still decides |
-| `samba.tests.recycle_bin` (no environment) | on a domain provisioned by the test with `harden:recycle bin`: enabled by the Administrator, an old tombstone recycled, a deleted user keeps its attributes and is restored with them (with and without a client control), delete / restore / delete again, a deleted object recycled by a delete and no longer restorable, a missing parent refused (`2089`), the deactivated links |
+| `samba.tests.recycle_bin` (no environment) | on domains provisioned by the test with `harden:recycle bin`: enabled by the Administrator, an old tombstone recycled, a tombstone of a partial replica left as it is by the activation, the Deleted Objects containers not recycled, the conversion of another DC (only the tombstones deleted before the activation, not a partial replica object, once), a deleted user keeps its attributes and is restored with them (with and without a client control), delete / restore / delete again, a deleted object recycled by a delete and no longer restorable, a missing parent refused (`2089`), the deactivated links, dbcheck clean with the links of a deleted group member; the garbage collection (recycled after the deleted-object lifetime, removed a tombstone lifetime later, the fallback to the tombstone lifetime); with the Recycle Bin disabled: the 60 day default and 2 day minimum, the tombstones removed after the tombstone lifetime, nothing to convert |
 
 Results on this branch (phase 4):
 
 - `samba.tests.subdomain`: 23/23 OK; `samba.tests.dns_harden`: 6/6 OK;
   `samba.tests.onelevel_order`: 3/3 OK; `samba.tests.recycle_bin`:
-  9/9 OK; `samba.tests.kcc` on `vampire_dc` and `promoted_dc`,
+  20/20 OK (with commits 61 to 66); `samba.tests.kcc` on `vampire_dc`
+  and `promoted_dc`,
   `samba.tests.kcc.graph`, `.graph_utils`, `.ldif_import_export`,
   `.kcc_utils`: ALL OK.
 - DNS, with the options on `subdom_dc` only: `samba.tests.dns` on
@@ -1205,6 +1249,17 @@ Results on this branch (phase 4):
   `samba4.blackbox.trust_ntlm` (`fl2008r2dc`, `fl2003dc`, `fl2000dc`,
   `ad_member`, `nt4_member`), `samba.tests.samba_tool.help`,
   `samba.tests.source`, `samba.tests.source_chars`: ALL OK (419 tests).
+- Commits 61 to 66, `harden:recycle bin` off (no selftest environment
+  sets it): `samba4.blackbox.dbcheck` (the static
+  provisions and 11 environments) and
+  `samba4.blackbox.tombstones-expunge`: ALL OK (428 tests);
+  `samba4.tombstone_reanimation.python` (`ad_dc_slowtests`): 12/12 OK;
+  `samba.tests.subdomain` (`subdom_dc`): 24/24 OK;
+  `samba4.drs.delete_object.python` and `samba4.drs.repl_move.python`
+  (`vampire_dc`, `promoted_dc`): 46/46 OK. Not tested with several DCs
+  and the option: the conversion run by the KCC of another DC (only the
+  extended operation it calls, on one DC), and a deleted object
+  replicated to a DC that does not see the feature yet (commit 63).
 - samba-adws: `tests/dc/test_undelete_request.py` 5/5 OK (on a domain
   provisioned with this branch, options off), the level 0 suite 295/295
   OK, `tools/norms`, ruff, flake8 and `mypy --strict` clean on the
