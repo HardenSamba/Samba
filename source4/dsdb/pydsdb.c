@@ -1407,6 +1407,31 @@ static PyObject *py_dsdb_allocate_rid(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLong(rid);
 }
 
+/*
+  "harden:recycle bin": DSDB_EXTENDED_RECYCLE_BIN_CONVERT, as the KCC
+  runs it once the Recycle Bin is enabled in the forest
+ */
+static PyObject *py_dsdb_recycle_bin_convert(PyObject *self, PyObject *args)
+{
+	PyObject *py_ldb;
+	struct ldb_context *ldb;
+	bool converted = false;
+	uint32_t num_recycled = 0;
+	int ret;
+
+	if (!PyArg_ParseTuple(args, "O", &py_ldb)) {
+		return NULL;
+	}
+
+	PyErr_LDB_OR_RAISE(py_ldb, ldb);
+
+	ret = dsdb_recycle_bin_convert(ldb, &converted, &num_recycled);
+	PyErr_LDB_ERROR_IS_ERR_RAISE(py_ldb_get_exception(), ret, ldb);
+
+	return Py_BuildValue("(OI)", converted ? Py_True : Py_False,
+			     num_recycled);
+}
+
 #ifdef AD_DC_BUILD_IS_ENABLED
 /*
  * These functions will not work correctly on non-AD_DC builds.
@@ -1928,6 +1953,10 @@ static PyMethodDef py_dsdb_methods[] = {
 	{ "_dsdb_allocate_rid", (PyCFunction)py_dsdb_allocate_rid, METH_VARARGS,
 		"_dsdb_allocate_rid(samdb)"
 		" -> RID" },
+	{ "_dsdb_recycle_bin_convert", (PyCFunction)py_dsdb_recycle_bin_convert,
+		METH_VARARGS,
+		"_dsdb_recycle_bin_convert(samdb)"
+		" -> (converted, num_recycled)" },
 	{ "_dsdb_load_udv_v2", (PyCFunction)py_dsdb_load_udv_v2, METH_VARARGS, NULL },
 	{ "user_account_control_flag_bit_to_string",
 	        (PyCFunction)py_dsdb_user_account_control_flag_bit_to_string,

@@ -44,7 +44,8 @@ static NTSTATUS garbage_collect_tombstones_part(TALLOC_CTX *mem_ctx,
 						struct dsdb_schema *schema,
 						const char **attrs,
 						char **error_string,
-						NTTIME expunge_time_nttime)
+						NTTIME expunge_time_nttime,
+						bool recycle_bin)
 {
 	int ret;
 	struct ldb_dn *do_dn;
@@ -92,6 +93,23 @@ static NTSTATUS garbage_collect_tombstones_part(TALLOC_CTX *mem_ctx,
 		if (isDeleted) {
 			if (ldb_dn_compare(do_dn, res->msgs[i]->dn) == 0) {
 				/* Skip the Deleted Object Container */
+				continue;
+			}
+
+			if (recycle_bin &&
+			    !ldb_msg_check_string_attribute(res->msgs[i],
+							    "isRecycled",
+							    "TRUE") &&
+			    !(ldb_msg_find_attr_as_uint(res->msgs[i],
+							"instanceType",
+							INSTANCE_TYPE_WRITE)
+			      & INSTANCE_TYPE_WRITE)) {
+				/*
+				 * A deleted object of a partial replica
+				 * (global catalog): it is recycled by
+				 * a DC that holds its NC, and gets
+				 * isRecycled by replication
+				 */
 				continue;
 			}
 
@@ -276,6 +294,8 @@ NTSTATUS dsdb_garbage_collect_tombstones(TALLOC_CTX *mem_ctx,
 	unsigned long long expunge_time = current_time - tombstoneLifetime*60*60*24;
 	char *expunge_time_string = ldb_timestring_utc(mem_ctx, expunge_time);
 	NTTIME expunge_time_nttime;
+	/* "harden:recycle bin" and the Recycle Bin is enabled */
+	bool recycle_bin = false;
 	unix_to_nt_time(&expunge_time_nttime, expunge_time);
 
 	*num_objects_removed = 0;
@@ -313,17 +333,45 @@ NTSTATUS dsdb_garbage_collect_tombstones(TALLOC_CTX *mem_ctx,
 		}
 	}
 
-	attrs = talloc_array(mem_ctx, const char *, num_link_attrs + 2);
+	if (dsdb_harden_recycle_bin(samdb)) {
+		/*
+		 * The deleted objects are recycled only once the
+		 * Recycle Bin is enabled in the forest (or for this
+		 * DC): before, a deleted object is a tombstone
+		 */
+		bool forest = false;
+		bool this_dc = false;
+		int ret;
+
+		ret = dsdb_recycle_bin_state(samdb, &forest, &this_dc);
+		if (ret != LDB_SUCCESS) {
+			*error_string = talloc_asprintf(mem_ctx,
+							"Failed to check if the "
+							"Recycle Bin is enabled: %s",
+							ldb_errstring(samdb));
+			return NT_STATUS_INTERNAL_ERROR;
+		}
+		recycle_bin = forest || this_dc;
+	}
+
+	attrs = talloc_array(mem_ctx, const char *, num_link_attrs + 4);
+	if (attrs == NULL) {
+		return NT_STATUS_NO_MEMORY;
+	}
 	i = 0;
 	for (next_attr = schema->attributes; next_attr != NULL; next_attr = next_attr->next) {
 		if (next_attr->linkID != 0 && ((next_attr->linkID & 1) == 0)) {
 			attrs[i++] = next_attr->lDAPDisplayName;
 		}
 	}
-	attrs[i] = "isDeleted";
-	attrs[i+1] = NULL;
+	attrs[i++] = "isDeleted";
+	if (recycle_bin) {
+		attrs[i++] = "isRecycled";
+		attrs[i++] = "instanceType";
+	}
+	attrs[i] = NULL;
 
-	if (dsdb_harden_recycle_bin(samdb)) {
+	if (recycle_bin) {
 		/*
 		 * [MS-ADTS] 3.1.1.1.5.1: the deleted-objects (Recycle
 		 * Bin enabled, no isRecycled) are recycled after the
@@ -370,7 +418,8 @@ NTSTATUS dsdb_garbage_collect_tombstones(TALLOC_CTX *mem_ctx,
 							 num_objects_removed,
 							 schema, attrs,
 							 error_string,
-							 expunge_time_nttime);
+							 expunge_time_nttime,
+							 recycle_bin);
 		if (!NT_STATUS_IS_OK(status)) {
 			return status;
 		}

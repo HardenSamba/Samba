@@ -682,6 +682,48 @@ static NTSTATUS kccsrv_dns_zone_tombstone_deletion(struct kccsrv_service *s,
 }
 
 /*
+  "harden:recycle bin": once the Recycle Bin is enabled in the forest
+  (maybe by a DC of another domain), turn the tombstones of the NCs we
+  hold into recycled objects, once.
+ */
+static NTSTATUS kccsrv_recycle_bin_convert(struct kccsrv_service *s)
+{
+	bool forest = false;
+	bool this_dc = false;
+	bool converted = false;
+	uint32_t num_recycled = 0;
+	int ret;
+
+	if (!dsdb_harden_recycle_bin(s->samdb) || s->am_rodc) {
+		/* an RODC gets all by replication */
+		return NT_STATUS_OK;
+	}
+
+	/* a cheap check first, without a transaction */
+	ret = dsdb_recycle_bin_state(s->samdb, &forest, &this_dc);
+	if (ret != LDB_SUCCESS) {
+		DBG_WARNING("Failed to check if the Recycle Bin is enabled: "
+			    "%s\n", ldb_errstring(s->samdb));
+		return NT_STATUS_INTERNAL_DB_ERROR;
+	}
+	if (!forest || this_dc) {
+		return NT_STATUS_OK;
+	}
+
+	ret = dsdb_recycle_bin_convert(s->samdb, &converted, &num_recycled);
+	if (ret != LDB_SUCCESS) {
+		DBG_ERR("Failed to recycle the tombstones for the Recycle "
+			"Bin: %s\n", ldb_errstring(s->samdb));
+		return NT_STATUS_INTERNAL_DB_ERROR;
+	}
+	if (converted) {
+		DBG_NOTICE("Recycle Bin enabled in the forest: %u tombstones "
+			   "recycled\n", num_recycled);
+	}
+	return NT_STATUS_OK;
+}
+
+/*
   check to see if any deleted objects need scavenging
  */
 static NTSTATUS kccsrv_check_deleted(struct kccsrv_service *s, TALLOC_CTX *mem_ctx)
@@ -751,6 +793,11 @@ static void kccsrv_periodic_run(struct kccsrv_service *service)
 				nt_errstr(status)));
 	}
 
+	status = kccsrv_recycle_bin_convert(service);
+	if (!NT_STATUS_IS_OK(status)) {
+		DBG_ERR("kccsrv_recycle_bin_convert failed - %s\n",
+			nt_errstr(status));
+	}
 	status = kccsrv_check_deleted(service, mem_ctx);
 	if (!NT_STATUS_IS_OK(status)) {
 		DEBUG(0,("kccsrv_check_deleted failed - %s\n", nt_errstr(status)));

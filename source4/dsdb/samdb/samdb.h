@@ -365,6 +365,22 @@ struct dsdb_extended_allocate_rid {
 
 #define DSDB_EXTENDED_SCHEMA_LOAD "1.3.6.1.4.1.7165.4.4.10"
 
+/*
+ * "harden:recycle bin": once the Recycle Bin is enabled in the forest,
+ * turn the tombstones of the NCs this DC holds a writable copy of into
+ * recycled objects, then add the feature to the msDS-EnabledFeature of
+ * our nTDSDSA object (done once per DC). Takes a struct
+ * dsdb_extended_recycle_bin_convert, run in a transaction.
+ */
+#define DSDB_EXTENDED_RECYCLE_BIN_CONVERT "1.3.6.1.4.1.7165.4.4.11"
+
+struct dsdb_extended_recycle_bin_convert {
+	/* out: true if the tombstones were converted by this call */
+	bool converted;
+	/* out: the number of tombstones that got isRecycled */
+	uint32_t num_recycled;
+};
+
 #define DSDB_OPENLDAP_DEREFERENCE_CONTROL "1.3.6.1.4.1.4203.666.5.16"
 
 struct dsdb_openldap_dereference {

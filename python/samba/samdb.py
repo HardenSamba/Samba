@@ -1537,6 +1537,16 @@ schemaUpdateNow: 1
                                                          current_time,
                                                          tombstone_lifetime)
 
+    def recycle_bin_convert(self):
+        """recycle_bin_convert() -> (converted, num_recycled)
+
+        "harden:recycle bin": once the Recycle Bin is enabled in the
+        forest, turn the tombstones of the NCs this DC holds a writable
+        copy of, made before it was enabled, into recycled objects, and
+        list the feature on our nTDSDSA object (done once per DC, the
+        KCC runs it)."""
+        return dsdb._dsdb_recycle_bin_convert(self)
+
     def create_own_rid_set(self):
         """create a RID set for this DSA"""
         return dsdb._dsdb_create_own_rid_set(self)

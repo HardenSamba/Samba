@@ -31,6 +31,7 @@
 #include "dsdb/samdb/ldb_modules/audit_util_proto.h"
 #include "libcli/security/security.h"
 #include "librpc/ndr/libndr.h"
+#include "librpc/gen_ndr/ndr_drsblobs.h"
 #include "auth/auth.h"
 #include "param/param.h"
 #include "lib/messaging/irpc.h"
@@ -1278,23 +1279,151 @@ static int dsdb_find_optional_feature(struct ldb_module *module, struct ldb_cont
 }
 
 /*
- * When the Recycle Bin is enabled, the existing tombstones become
- * recycled objects: isRecycled is set on the deleted objects (of the NCs
- * we hold) that don't have it yet, except the Deleted Objects
- * containers.
+ * "harden:recycle bin": when the Recycle Bin was enabled in the forest
+ * (the time of the originating write of its value in the
+ * msDS-EnabledFeature of the Partitions container). enabled is false if
+ * the Partitions container does not list it.
+ */
+static int rootdse_recycle_bin_enabled_time(struct ldb_module *module,
+					    TALLOC_CTX *mem_ctx,
+					    struct ldb_request *parent,
+					    bool *enabled,
+					    NTTIME *enabled_time)
+{
+	struct ldb_context *ldb = ldb_module_get_ctx(module);
+	static const char * const attrs[] = { "msDS-EnabledFeature", NULL };
+	TALLOC_CTX *tmp_ctx = NULL;
+	struct ldb_message *feature_msg = NULL;
+	struct ldb_message_element *el = NULL;
+	struct ldb_result *res = NULL;
+	struct ldb_dn *partitions_dn = NULL;
+	struct GUID recycle_bin_guid;
+	struct GUID feature_object_guid;
+	unsigned int i;
+	int ret;
+
+	*enabled = false;
+	*enabled_time = 0;
+
+	tmp_ctx = talloc_new(mem_ctx);
+	if (tmp_ctx == NULL) {
+		return ldb_module_oom(module);
+	}
+
+	GUID_from_string(DS_GUID_FEATURE_RECYCLE_BIN, &recycle_bin_guid);
+	ret = dsdb_find_optional_feature(module, ldb, tmp_ctx,
+					 recycle_bin_guid, &feature_msg,
+					 parent);
+	if (ret == LDB_ERR_NO_SUCH_OBJECT) {
+		talloc_free(tmp_ctx);
+		return LDB_SUCCESS;
+	}
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+	feature_object_guid = samdb_result_guid(feature_msg, "objectGUID");
+
+	partitions_dn = samdb_partitions_dn(ldb, tmp_ctx);
+	if (partitions_dn == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_module_oom(module);
+	}
+
+	ret = dsdb_module_search_dn(module, tmp_ctx, &res, partitions_dn,
+				    attrs,
+				    DSDB_FLAG_NEXT_MODULE |
+				    DSDB_FLAG_AS_SYSTEM |
+				    DSDB_SEARCH_REVEAL_INTERNALS |
+				    DSDB_SEARCH_SHOW_DN_IN_STORAGE_FORMAT,
+				    parent);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	el = ldb_msg_find_element(res->msgs[0], "msDS-EnabledFeature");
+	for (i = 0; el != NULL && i < el->num_values; i++) {
+		struct dsdb_dn *dsdb_dn = NULL;
+		struct GUID value_guid;
+		NTTIME t = 0;
+		NTSTATUS status;
+
+		if (dsdb_dn_is_deleted_val(&el->values[i])) {
+			continue;
+		}
+		dsdb_dn = dsdb_dn_parse(tmp_ctx, ldb, &el->values[i],
+					LDB_SYNTAX_DN);
+		if (dsdb_dn == NULL) {
+			continue;
+		}
+		status = dsdb_get_extended_dn_guid(dsdb_dn->dn, &value_guid,
+						   "GUID");
+		if (!NT_STATUS_IS_OK(status) ||
+		    !GUID_equal(&value_guid, &feature_object_guid)) {
+			continue;
+		}
+
+		status = dsdb_get_extended_dn_nttime(dsdb_dn->dn, &t,
+						     "RMD_CHANGETIME");
+		if (!NT_STATUS_IS_OK(status)) {
+			status = dsdb_get_extended_dn_nttime(dsdb_dn->dn, &t,
+							     "RMD_ADDTIME");
+		}
+		if (!NT_STATUS_IS_OK(status)) {
+			/* not a time we can rely on: no tombstone is older */
+			t = 0;
+		}
+		*enabled = true;
+		*enabled_time = t;
+		break;
+	}
+
+	talloc_free(tmp_ctx);
+	return LDB_SUCCESS;
+}
+
+/*
+ * "harden:recycle bin": when the Recycle Bin is enabled, the existing
+ * tombstones become recycled objects ([MS-ADTS] 3.1.1.9.1).
+ *
+ * isRecycled is set on the deleted objects without it of the NCs this
+ * DC holds a writable copy of (the objects of a partial replica get it
+ * by replication, and can't be changed here), that were deleted (the
+ * originating time of their isDeleted) before enabled_time, the time
+ * the Recycle Bin was enabled: the objects deleted since are deleted
+ * objects of the Recycle Bin, kept for a restore. The Deleted Objects
+ * containers are left as they are.
+ *
+ * A tombstone was already stripped as the Tombstone Requirements say
+ * ([MS-ADTS] 3.1.1.5.5.1.1), which are those of a recycled object
+ * (3.1.1.5.5.1.3): only isRecycled is missing. It is set as an
+ * originating update, which replicates.
  */
 static int rootdse_recycle_tombstones(struct ldb_module *module,
-				      struct ldb_context *ldb,
 				      TALLOC_CTX *mem_ctx,
+				      NTTIME enabled_time,
+				      uint32_t *num_recycled,
 				      struct ldb_request *parent)
 {
+	struct ldb_context *ldb = ldb_module_get_ctx(module);
 	static const char * const attrs[] = { "isDeleted", "systemFlags",
+					      "instanceType",
+					      "replPropertyMetaData",
 					      NULL };
+	TALLOC_CTX *tmp_ctx = NULL;
 	struct ldb_result *res = NULL;
 	unsigned int i;
 	int ret;
 
-	ret = dsdb_module_search(module, mem_ctx, &res, NULL,
+	*num_recycled = 0;
+
+	tmp_ctx = talloc_new(mem_ctx);
+	if (tmp_ctx == NULL) {
+		return ldb_module_oom(module);
+	}
+
+	ret = dsdb_module_search(module, tmp_ctx, &res, NULL,
 				 LDB_SCOPE_SUBTREE, attrs,
 				 DSDB_FLAG_NEXT_MODULE |
 				 DSDB_FLAG_AS_SYSTEM |
@@ -1304,27 +1433,79 @@ static int rootdse_recycle_tombstones(struct ldb_module *module,
 				 parent,
 				 "(&(isDeleted=TRUE)(!(isRecycled=*)))");
 	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
 		return ret;
 	}
 
 	for (i = 0; i < res->count; i++) {
 		struct ldb_message *msg = NULL;
+		const struct ldb_val *md_val = NULL;
+		struct replPropertyMetaDataBlob md;
+		enum ndr_err_code ndr_err;
+		NTTIME deleted_time = 0;
+		bool found = false;
+		uint32_t j;
 		int32_t system_flags = ldb_msg_find_attr_as_int(
 			res->msgs[i], "systemFlags", 0);
+		uint32_t instance_type = ldb_msg_find_attr_as_uint(
+			res->msgs[i], "instanceType", 0);
 
 		if (system_flags & SYSTEM_FLAG_DISALLOW_DELETE) {
 			/* a Deleted Objects container */
 			continue;
 		}
 
-		msg = ldb_msg_new(mem_ctx);
+		if (!(instance_type & INSTANCE_TYPE_WRITE)) {
+			/* a partial replica (global catalog) */
+			continue;
+		}
+
+		md_val = ldb_msg_find_ldb_val(res->msgs[i],
+					      "replPropertyMetaData");
+		if (md_val == NULL) {
+			DBG_WARNING("no replPropertyMetaData on the deleted "
+				    "object %s, not recycled\n",
+				    ldb_dn_get_linearized(res->msgs[i]->dn));
+			continue;
+		}
+		ndr_err = ndr_pull_struct_blob(md_val, tmp_ctx, &md,
+			(ndr_pull_flags_fn_t)ndr_pull_replPropertyMetaDataBlob);
+		if (!NDR_ERR_CODE_IS_SUCCESS(ndr_err) || md.version != 1) {
+			DBG_WARNING("bad replPropertyMetaData on the deleted "
+				    "object %s, not recycled\n",
+				    ldb_dn_get_linearized(res->msgs[i]->dn));
+			continue;
+		}
+		for (j = 0; j < md.ctr.ctr1.count; j++) {
+			if (md.ctr.ctr1.array[j].attid ==
+			    DRSUAPI_ATTID_isDeleted) {
+				deleted_time = md.ctr.ctr1.array[j]
+					.originating_change_time;
+				found = true;
+				break;
+			}
+		}
+		if (!found) {
+			DBG_WARNING("no isDeleted in the replPropertyMetaData "
+				    "of %s, not recycled\n",
+				    ldb_dn_get_linearized(res->msgs[i]->dn));
+			continue;
+		}
+		if (deleted_time > enabled_time) {
+			/* a deleted object of the Recycle Bin */
+			continue;
+		}
+
+		msg = ldb_msg_new(tmp_ctx);
 		if (msg == NULL) {
+			talloc_free(tmp_ctx);
 			return ldb_module_oom(module);
 		}
 		msg->dn = res->msgs[i]->dn;
 		ret = ldb_msg_add_string_flags(msg, "isRecycled", "TRUE",
 					       LDB_FLAG_MOD_REPLACE);
 		if (ret != LDB_SUCCESS) {
+			talloc_free(tmp_ctx);
 			return ret;
 		}
 		ret = dsdb_module_modify(module, msg,
@@ -1338,12 +1519,43 @@ static int rootdse_recycle_tombstones(struct ldb_module *module,
 					       "tombstone %s: %s",
 					       ldb_dn_get_linearized(msg->dn),
 					       ldb_errstring(ldb));
+			talloc_free(tmp_ctx);
 			return ret;
 		}
 		TALLOC_FREE(msg);
+		(*num_recycled)++;
 	}
 
+	talloc_free(tmp_ctx);
 	return LDB_SUCCESS;
+}
+
+/*
+ * "harden:recycle bin": the tombstones of the NCs we hold, made before
+ * the Recycle Bin was enabled in the forest, become recycled objects.
+ */
+static int rootdse_recycle_old_tombstones(struct ldb_module *module,
+					  TALLOC_CTX *mem_ctx,
+					  uint32_t *num_recycled,
+					  struct ldb_request *parent)
+{
+	bool enabled = false;
+	NTTIME enabled_time = 0;
+	int ret;
+
+	*num_recycled = 0;
+
+	ret = rootdse_recycle_bin_enabled_time(module, mem_ctx, parent,
+					       &enabled, &enabled_time);
+	if (ret != LDB_SUCCESS) {
+		return ret;
+	}
+	if (!enabled) {
+		return LDB_SUCCESS;
+	}
+
+	return rootdse_recycle_tombstones(module, mem_ctx, enabled_time,
+					  num_recycled, parent);
 }
 
 static int rootdse_enable_recycle_bin(struct ldb_module *module,struct ldb_context *ldb,
@@ -1445,13 +1657,21 @@ static int rootdse_enable_recycle_bin(struct ldb_module *module,struct ldb_conte
 	if (dsdb_harden_recycle_bin(ldb)) {
 		/*
 		 * [MS-ADTS] 3.1.1.9.1: all the tombstones become
-		 * recycled objects
+		 * recycled objects. Here, those of the NCs we hold;
+		 * the other DCs convert theirs when they see the
+		 * feature (DSDB_EXTENDED_RECYCLE_BIN_CONVERT, from the
+		 * KCC).
 		 */
-		ret = rootdse_recycle_tombstones(module, ldb, tmp_ctx, parent);
+		uint32_t num_recycled = 0;
+
+		ret = rootdse_recycle_old_tombstones(module, tmp_ctx,
+						     &num_recycled, parent);
 		if (ret != LDB_SUCCESS) {
 			talloc_free(tmp_ctx);
 			return ret;
 		}
+		DBG_NOTICE("Recycle Bin enabled, %u tombstones recycled\n",
+			   num_recycled);
 	}
 
 	return LDB_SUCCESS;
@@ -1957,6 +2177,143 @@ static int rootdse_delete(struct ldb_module *module, struct ldb_request *req)
 	return LDB_ERR_NO_SUCH_OBJECT;
 }
 
+/*
+ * "harden:recycle bin", DSDB_EXTENDED_RECYCLE_BIN_CONVERT: a DC that
+ * did not enable the Recycle Bin itself turns its tombstones into
+ * recycled objects once it sees the feature in the forest (the
+ * Partitions container, replicated), then lists the feature in the
+ * msDS-EnabledFeature of its own nTDSDSA object, as the DC that enabled
+ * it did, so that it is done once. Called by the KCC, in a transaction.
+ */
+static int rootdse_extended_recycle_bin_convert(struct ldb_module *module,
+						struct ldb_request *req)
+{
+	struct ldb_context *ldb = ldb_module_get_ctx(module);
+	struct dsdb_extended_recycle_bin_convert *op = NULL;
+	struct ldb_message *feature_msg = NULL;
+	struct ldb_message *msg = NULL;
+	struct ldb_dn *ntds_settings_dn = NULL;
+	struct GUID recycle_bin_guid;
+	TALLOC_CTX *tmp_ctx = NULL;
+	bool am_rodc = false;
+	bool forest = false;
+	bool this_dc = false;
+	NTTIME enabled_time = 0;
+	int ret;
+
+	if (ldb_req_is_untrusted(req) || !dsdb_module_am_system(module)) {
+		return ldb_error(ldb, LDB_ERR_INSUFFICIENT_ACCESS_RIGHTS,
+				 "rootdse: only the system can convert the "
+				 "tombstones for the Recycle Bin");
+	}
+
+	op = talloc_get_type(req->op.extended.data,
+			     struct dsdb_extended_recycle_bin_convert);
+	if (op == NULL) {
+		ldb_set_errstring(ldb,
+				  "rootdse_extended_recycle_bin_convert: "
+				  "invalid extended data");
+		return LDB_ERR_PROTOCOL_ERROR;
+	}
+	op->converted = false;
+	op->num_recycled = 0;
+
+	ret = samdb_rodc(ldb, &am_rodc);
+	if (ret != LDB_SUCCESS) {
+		return ret;
+	}
+	if (am_rodc) {
+		/* nothing is writable here: all comes by replication */
+		return ldb_module_done(req, NULL, NULL, LDB_SUCCESS);
+	}
+
+	tmp_ctx = talloc_new(req);
+	if (tmp_ctx == NULL) {
+		return ldb_module_oom(module);
+	}
+
+	ret = rootdse_recycle_bin_enabled_time(module, tmp_ctx, req,
+					       &forest, &enabled_time);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+	if (!forest) {
+		talloc_free(tmp_ctx);
+		return ldb_module_done(req, NULL, NULL, LDB_SUCCESS);
+	}
+
+	GUID_from_string(DS_GUID_FEATURE_RECYCLE_BIN, &recycle_bin_guid);
+	ret = dsdb_check_optional_feature(module, recycle_bin_guid,
+					  &this_dc);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+	if (this_dc) {
+		/* done already (or this DC enabled it) */
+		talloc_free(tmp_ctx);
+		return ldb_module_done(req, NULL, NULL, LDB_SUCCESS);
+	}
+
+	ret = rootdse_recycle_tombstones(module, tmp_ctx, enabled_time,
+					 &op->num_recycled, req);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	ret = dsdb_find_optional_feature(module, ldb, tmp_ctx,
+					 recycle_bin_guid, &feature_msg, req);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	ntds_settings_dn = samdb_ntds_settings_dn(ldb, tmp_ctx);
+	if (ntds_settings_dn == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_error(ldb, LDB_ERR_OPERATIONS_ERROR,
+				 "Failed to find NTDS settings DN");
+	}
+
+	msg = ldb_msg_new(tmp_ctx);
+	if (msg == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_module_oom(module);
+	}
+	msg->dn = ldb_dn_copy(msg, ntds_settings_dn);
+	if (msg->dn == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_module_oom(module);
+	}
+	ret = ldb_msg_add_linearized_dn(msg, "msDS-EnabledFeature",
+					feature_msg->dn);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+	msg->elements[0].flags = LDB_FLAG_MOD_ADD;
+
+	/* msDS-EnabledFeature is system only */
+	ret = dsdb_module_modify(module, msg,
+				 DSDB_FLAG_NEXT_MODULE | DSDB_FLAG_AS_SYSTEM,
+				 req);
+	if (ret != LDB_SUCCESS) {
+		ldb_asprintf_errstring(ldb,
+				       "rootdse_extended_recycle_bin_convert: "
+				       "Failed to modify object %s - %s",
+				       ldb_dn_get_linearized(msg->dn),
+				       ldb_errstring(ldb));
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	op->converted = true;
+	talloc_free(tmp_ctx);
+	return ldb_module_done(req, NULL, NULL, LDB_SUCCESS);
+}
+
 static int rootdse_extended(struct ldb_module *module, struct ldb_request *req)
 {
 	int ret;
@@ -1969,6 +2326,12 @@ static int rootdse_extended(struct ldb_module *module, struct ldb_request *req)
 	ret = rootdse_filter_controls(module, req);
 	if (ret != LDB_SUCCESS) {
 		return ret;
+	}
+
+	if (dsdb_harden_recycle_bin(ldb_module_get_ctx(module)) &&
+	    strcmp(req->op.extended.oid,
+		   DSDB_EXTENDED_RECYCLE_BIN_CONVERT) == 0) {
+		return rootdse_extended_recycle_bin_convert(module, req);
 	}
 
 	return ldb_next_request(module, req);

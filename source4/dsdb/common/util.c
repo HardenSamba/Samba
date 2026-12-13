@@ -5207,6 +5207,161 @@ int dsdb_deleted_object_lifetime(struct ldb_context *ldb,
 }
 
 /*
+  Is the optional feature feature_guid listed in the msDS-EnabledFeature
+  of dn (the Partitions container, or an nTDSDSA object)?
+ */
+static int dsdb_optional_feature_listed(struct ldb_context *ldb,
+					struct ldb_dn *dn,
+					const struct GUID *feature_guid,
+					bool *listed)
+{
+	static const char * const attrs[] = { "msDS-EnabledFeature", NULL };
+	static const char * const feature_attrs[] = {
+		"msDS-OptionalFeatureGUID", NULL
+	};
+	TALLOC_CTX *tmp_ctx = NULL;
+	struct ldb_result *res = NULL;
+	struct ldb_message_element *el = NULL;
+	unsigned int i;
+	int ret;
+
+	*listed = false;
+
+	tmp_ctx = talloc_new(ldb);
+	if (tmp_ctx == NULL) {
+		return ldb_oom(ldb);
+	}
+
+	ret = dsdb_search_dn(ldb, tmp_ctx, &res, dn, attrs, 0);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	el = ldb_msg_find_element(res->msgs[0], "msDS-EnabledFeature");
+	for (i = 0; el != NULL && i < el->num_values; i++) {
+		struct ldb_result *fres = NULL;
+		struct ldb_dn *fdn = NULL;
+		struct GUID guid;
+
+		fdn = ldb_dn_from_ldb_val(tmp_ctx, ldb, &el->values[i]);
+		if (fdn == NULL) {
+			continue;
+		}
+		ret = dsdb_search_dn(ldb, tmp_ctx, &fres, fdn,
+				     feature_attrs, 0);
+		if (ret != LDB_SUCCESS) {
+			continue;
+		}
+		guid = samdb_result_guid(fres->msgs[0],
+					 "msDS-OptionalFeatureGUID");
+		if (GUID_equal(&guid, feature_guid)) {
+			*listed = true;
+			break;
+		}
+	}
+
+	talloc_free(tmp_ctx);
+	return LDB_SUCCESS;
+}
+
+/*
+  "harden:recycle bin": the state of the Recycle Bin, outside the ldb
+  modules. forest is true when the Partitions container lists it (it is
+  enabled in the forest), this_dc when our nTDSDSA object does (the
+  tombstones of this DC were converted, see
+  DSDB_EXTENDED_RECYCLE_BIN_CONVERT).
+ */
+int dsdb_recycle_bin_state(struct ldb_context *ldb, bool *forest,
+			   bool *this_dc)
+{
+	TALLOC_CTX *tmp_ctx = NULL;
+	struct ldb_dn *dn = NULL;
+	struct GUID guid;
+	NTSTATUS status;
+	int ret;
+
+	*forest = false;
+	*this_dc = false;
+
+	status = GUID_from_string(DS_GUID_FEATURE_RECYCLE_BIN, &guid);
+	if (!NT_STATUS_IS_OK(status)) {
+		return ldb_operr(ldb);
+	}
+
+	tmp_ctx = talloc_new(ldb);
+	if (tmp_ctx == NULL) {
+		return ldb_oom(ldb);
+	}
+
+	dn = samdb_partitions_dn(ldb, tmp_ctx);
+	if (dn == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_operr(ldb);
+	}
+	ret = dsdb_optional_feature_listed(ldb, dn, &guid, forest);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(tmp_ctx);
+		return ret;
+	}
+
+	dn = samdb_ntds_settings_dn(ldb, tmp_ctx);
+	if (dn == NULL) {
+		talloc_free(tmp_ctx);
+		return ldb_operr(ldb);
+	}
+	ret = dsdb_optional_feature_listed(ldb, dn, &guid, this_dc);
+	talloc_free(tmp_ctx);
+	return ret;
+}
+
+/*
+  "harden:recycle bin": once the Recycle Bin is enabled in the forest,
+  turn the tombstones of the NCs this DC holds a writable copy of into
+  recycled objects, once (DSDB_EXTENDED_RECYCLE_BIN_CONVERT, handled by
+  the rootdse module), in a transaction. converted is false when there
+  was nothing to do (not enabled in the forest, or done already).
+ */
+int dsdb_recycle_bin_convert(struct ldb_context *ldb, bool *converted,
+			     uint32_t *num_recycled)
+{
+	struct dsdb_extended_recycle_bin_convert *op = NULL;
+	struct ldb_result *ext_res = NULL;
+	int ret;
+
+	*converted = false;
+	*num_recycled = 0;
+
+	op = talloc_zero(ldb, struct dsdb_extended_recycle_bin_convert);
+	if (op == NULL) {
+		return ldb_oom(ldb);
+	}
+
+	ret = ldb_transaction_start(ldb);
+	if (ret != LDB_SUCCESS) {
+		talloc_free(op);
+		return ret;
+	}
+
+	ret = ldb_extended(ldb, DSDB_EXTENDED_RECYCLE_BIN_CONVERT, op,
+			   &ext_res);
+	TALLOC_FREE(ext_res);
+	if (ret != LDB_SUCCESS) {
+		ldb_transaction_cancel(ldb);
+		talloc_free(op);
+		return ret;
+	}
+
+	ret = ldb_transaction_commit(ldb);
+	if (ret == LDB_SUCCESS) {
+		*converted = op->converted;
+		*num_recycled = op->num_recycled;
+	}
+	talloc_free(op);
+	return ret;
+}
+
+/*
   compare a ldb_val to a string case insensitively
  */
 int samdb_ldb_val_case_cmp(const char *s, struct ldb_val *v)
