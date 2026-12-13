@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HardenSamba-Samba : dépôt APT</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+pre { background: #f4f4f4; padding: .8rem; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>HardenSamba-Samba : dépôt APT</h1>
+<p>Samba AD avec les patches HardenSamba (forêts multi-domaines, corbeille AD,
+redirecteurs conditionnels, annonce ADWS), pour Debian 13 (trixie), amd64.
+Les paquets remplacent ceux de Debian (mêmes noms, version supérieure).
+Sources, notes de version et sommes de contrôle :
+<a href="https://github.com/HardenSamba/Samba/releases">github.com/HardenSamba/Samba/releases</a>,
+branche <a href="https://github.com/HardenSamba/Samba/tree/v4-25-test-multi-domains">v4-25-test-multi-domains</a>.</p>
+
+<h2>Installation</h2>
+<pre>sudo apt install ca-certificates curl
+curl -fsSLo /tmp/hardensamba-samba.gpg https://hardensamba.github.io/Samba/hardensamba-samba.gpg \
+  &amp;&amp; sudo install -m 0644 /tmp/hardensamba-samba.gpg /usr/share/keyrings/hardensamba-samba.gpg
+echo "deb [signed-by=/usr/share/keyrings/hardensamba-samba.gpg] https://hardensamba.github.io/Samba trixie main" \
+  | sudo tee /etc/apt/sources.list.d/hardensamba-samba.list
+printf 'Package: *\nPin: release o=HardenSamba-Samba\nPin-Priority: 990\n' \
+  | sudo tee /etc/apt/preferences.d/hardensamba-samba
+sudo apt update
+sudo apt full-upgrade</pre>
+<p>Sur un contrôleur déjà installé, <code>apt full-upgrade</code> remplace les paquets Samba de
+Debian par ceux-ci. Sur une machine neuve, <code>sudo apt install samba-ad-dc</code>.
+Le fichier de préférences garde ces paquets même si un dépôt Debian (trixie-backports)
+propose une version plus récente de Samba.
+Sauvegardez le contrôleur (<code>samba-tool domain backup offline</code>) avant la mise à jour.</p>
+<p>Les fonctions HardenSamba sont désactivées par défaut ; elles s'activent dans
+<code>smb.conf</code> (<code>harden:*</code>, <code>adws:advertise</code>), voir le
+<a href="https://github.com/HardenSamba/Samba/blob/v4-25-test-multi-domains/README-fr.md">README</a>.</p>
+<p><code>gpg --show-keys /usr/share/keyrings/hardensamba-samba.gpg</code> affiche l'empreinte de la clé qui signe ce dépôt.</p>
+
+<h2 lang="en">English</h2>
+<p lang="en">Samba AD with the HardenSamba patches, for Debian 13 (trixie), amd64. The packages replace
+Debian's (same names, higher version). Install with the commands above;
+<code>apt full-upgrade</code> upgrades an existing controller. The HardenSamba features are off
+until enabled in <code>smb.conf</code>; see the
+<a href="https://github.com/HardenSamba/Samba/blob/v4-25-test-multi-domains/README.md">README</a>.</p>
+</body>
+</html>
