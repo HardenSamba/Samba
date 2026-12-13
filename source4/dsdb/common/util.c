@@ -5147,6 +5147,21 @@ int dsdb_tombstone_lifetime(struct ldb_context *ldb, uint32_t *lifetime)
 		return ldb_operr(ldb);
 	}
 
+	if (dsdb_harden_recycle_bin(ldb)) {
+		/*
+		 * As on Windows ([MS-ADTS] 6.1.1.2.4.1.2): 60 days when
+		 * tombstoneLifetime is not set, and at least 2 days
+		 */
+		*lifetime = samdb_search_uint(ldb, dn, 60, dn,
+					      "tombstoneLifetime",
+					      "objectClass=nTDSService");
+		if (*lifetime < 2) {
+			*lifetime = 2;
+		}
+		talloc_free(dn);
+		return LDB_SUCCESS;
+	}
+
 	*lifetime = samdb_search_uint(ldb, dn, 180, dn, "tombstoneLifetime", "objectClass=nTDSService");
 	talloc_free(dn);
 	return LDB_SUCCESS;
