@@ -1,0 +1,990 @@
+Package: ctdb
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: foreign
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 4503
+Depends: iproute2, samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), tdb-tools, libbsd0 (>= 0.6.0), libc6 (>= 2.38), libjansson4 (>= 2.14), libpopt0 (>= 1.14), libtalloc2 (>= 2:2.5.0), libtdb1 (>= 1.3.11), libtevent0t64 (>= 0.15.0)
+Recommends: ethtool, python3:any, python3-etcd, procps
+Suggests: lsof, librados2 (>= 18.2.7+ds), samba-vfs-ceph
+Filename: pool/main/s/samba/ctdb_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 802000
+MD5sum: def2d7025257c2790185cca4c23fe73d
+SHA1: 351420ec03c7ded9139a04a714ad272d924d980a
+SHA256: 70789a948fb150265119fd49d2a07bcef1d17b048ab448833ddc8cd3bd44fec8
+SHA512: 1433d696baa638d2b45a71bb774260004c029f14f3a709af2f246dacfcc2b664b69d9ff22d836ea9a1cfcdfbc40fde628cb640e264bbd6ab849f140eaed7a0f0
+Homepage: https://www.samba.org
+Description: clustered database to store temporary data
+ CTDB is a cluster implementation of the TDB database used by Samba and other
+ projects to store temporary data. If an application is already using TDB for
+ temporary data it is very easy to convert that application to be cluster aware
+ and use CTDB instead.
+ .
+ CTDB provides the same types of functions as TDB but in a clustered fashion,
+ providing a TDB-style database that spans multiple physical hosts in a cluster.
+ .
+ Features include:
+  * CTDB provides a TDB that has consistent data and consistent locking across
+    all nodes in a cluster.
+  * CTDB is very fast.
+  * In case of node failures, CTDB will automatically recover and repair all TDB
+    databases that it manages.
+  * CTDB is the core component that provides pCIFS ("parallel CIFS") with
+    Samba3/4.
+  * CTDB provides HA features such as node monitoring, node failover, and IP
+    takeover.
+  * CTDB provides a reliable messaging transport to allow applications linked
+    with CTDB to communicate to other instances of the application running on
+    different nodes in the cluster.
+  * CTDB has pluggable transport backends. Currently implemented backends are
+    TCP and Infiniband.
+  * CTDB supports a system of application specific management scripts, allowing
+    applications that depend on network or filesystem resources to be managed in
+    a highly available manner on a cluster.
+
+Package: ldb-tools
+Architecture: amd64
+Version: 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: utils
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 218
+Depends: libc6 (>= 2.34), libldb2 (>= 1.1.5), libpopt0 (>= 1.14), libtalloc2 (>= 2.0.4~git20101213)
+Filename: pool/main/s/samba/ldb-tools_2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 76212
+MD5sum: 81db694a8d411a775241c8db80aeb267
+SHA1: 15743b18a122ebb8f424bb7959f53ef5c4f77fb3
+SHA256: 918021d25b0d73bdbe0673d8bf51fe3fe75231713fc2f32ba98cec3eb1accef9
+SHA512: 532fab176bca470920ee64d12fb4b52f7d940644bfabfdf3c62e6d78fb38a693a07be05f0fe31b9f71ffcaf0e7859b31e9e56ba4d20ec28ea015b9185cfea38e
+Homepage: https://www.samba.org
+Description: LDAP-like embedded database - tools
+ ldb is a LDAP-like embedded database built on top of TDB.
+ .
+ What ldb does is provide a fast database with an LDAP-like API designed
+ to be used within an application. In some ways it can be seen as a
+ intermediate solution between key-value pair databases and a real LDAP
+ database.
+ .
+ This package contains bundled test and utility binaries
+
+Package: libldb-dev
+Architecture: amd64
+Version: 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 198
+Depends: libc6-dev, libldb2 (= 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1), libtalloc-dev, libtevent-dev, libtdb-dev
+Filename: pool/main/s/samba/libldb-dev_2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 75972
+MD5sum: 253d6875eda06ec3404ca8a9eb5a0e73
+SHA1: 05749ab733996e21eb1602d17cb1962baf30064b
+SHA256: f574bc369f6c539f3975c3febbf38f163da1a532dc95b3f21c6f54a9c7686dec
+SHA512: 6218c8c7b55473b611075e66676f7c5155383ba653a7b457204ab2f22477554019177d639b3107e5c25a71d613c4c408afb612947a4e4c0271fc83988575a7bd
+Homepage: https://www.samba.org
+Description: LDAP-like embedded database - development files
+ ldb is a LDAP-like embedded database built on top of TDB.
+ .
+ What ldb does is provide a fast database with an LDAP-like API designed
+ to be used within an application. In some ways it can be seen as a
+ intermediate solution between key-value pair databases and a real LDAP
+ database.
+ .
+ This package contains the development files.
+
+Package: libldb2
+Architecture: amd64
+Version: 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 634
+Depends: libc6 (>= 2.38), libldap2 (>= 2.6.2), liblmdb0 (>= 0.9.9), libtalloc2 (>= 2:2.5.0), libtdb1 (>= 1.3.14), libtevent0t64 (>= 0.15.0)
+Breaks: samba-libs (<< 2:4.19.0~)
+Filename: pool/main/s/samba/libldb2_2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 183276
+MD5sum: b719f8f8ef0788cca2b80cf5cf4cbb56
+SHA1: 6a5a9ff59f0175b587973f019b9cff30f07867cd
+SHA256: aaf91281c9486c753206de8280a9c7d8c1724cd059581451b47be96a176399f0
+SHA512: c14383ff219fca529b7b3a235ab2e0e8e4dfa2f2bb1e3b43c55c24d2de6322bd14c14aee5fc0dc6b6be587ed3dabc7b2a29de0af9c1aeb844c1af06842c9e27b
+Homepage: https://www.samba.org
+Description: LDAP-like embedded database - shared library
+ ldb is a LDAP-like embedded database built on top of TDB.
+ .
+ It provides a fast database with an LDAP-like API designed
+ to be used within an application. In some ways it can be seen as a
+ intermediate solution between key-value pair databases and a real LDAP
+ database.
+ .
+ This package contains the shared library file.
+
+Package: libnss-winbind
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: admin
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 221
+Depends: winbind:any (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.0), libc6 (>= 2.38)
+Suggests: libpam-winbind
+Filename: pool/main/s/samba/libnss-winbind_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 80920
+MD5sum: a42575c4d4a4c79db6548143f74e4a52
+SHA1: d41c272cf03df00ceab6567a8ef4c3073018a4d7
+SHA256: a5a0b370251c9cbc3fb239aea7134b2b58fb39908a8fa9c01255b14e429e0724
+SHA512: a8cf44f5aa8feccf96861a139e3f3beab2615e1a618cf9e3c48153b894a157554b9a7108612fee39db0fc5879428e31ba3e034afea307da0d609f3d96c68b8a7
+Homepage: https://www.samba.org
+Description: Samba nameservice integration plugins
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.  Samba can also function
+ as an NT4-style domain controller, and can integrate with both NT4 domains
+ and Active Directory realms as a member server.
+ .
+ This package provides nss_winbind, a plugin that integrates
+ with a local winbindd server to provide user/group name lookups to the
+ system; and nss_wins, which provides hostname lookups via both the NBNS and
+ NetBIOS broadcast protocols.
+
+Package: libpam-winbind
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: admin
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 399
+Depends: libpam-runtime, winbind:any (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.0), libc6 (>= 2.38), libpam0g (>= 0.99.7.1)
+Suggests: libnss-winbind
+Filename: pool/main/s/samba/libpam-winbind_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 133084
+MD5sum: f6c29e47e169a570645bb6ccba374df8
+SHA1: b216ce9880c56b713b7d53a6c6445271189af03a
+SHA256: dd46156f28aee8143e38c38deddcf3d01537a1d5abb2f87a9295f9b5d9f9f5df
+SHA512: 8aa36c7975848f67a21db5a59d91c32ca6856cb42b2b3c2995b62d1137b16a041583980aa95cbdc4b88e2949d74aed4e4d88438b5628795030ca22e523d5852d
+Homepage: https://www.samba.org
+Description: Windows domain authentication integration plugin
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.  Samba can also function
+ as an NT4-style domain controller, and can integrate with both NT4 domains
+ and Active Directory realms as a member server.
+ .
+ This package provides pam_winbind, a plugin that integrates with a local
+ winbindd server to provide Windows domain authentication to the system.
+
+Package: libsmbclient-dev
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 289
+Depends: libsmbclient0 (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Filename: pool/main/s/samba/libsmbclient-dev_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 82972
+MD5sum: 76b1f8a4d0375c9d3f45b6122b245c49
+SHA1: 382bfee2389ddcd157c857eb182b2661a974170e
+SHA256: de44b48f791fcc4595beaf5d120044d6b2dd510463bd76d18412dcaf7d3bd3c2
+SHA512: 6668bb8a28117d7a83c8878e5227da1144be1cb3a70c188e7744921b7dbe20e8134f09b6cf2e377e6c98e31fc850b9765fc1528705a653805e453ccd1392d212
+Homepage: https://www.samba.org
+Description: development files for libsmbclient
+ This package provides the development files (static library and headers)
+ required for building applications against libsmbclient, a library that
+ enables client applications to talk to Microsoft Windows and Samba servers
+ using the SMB/CIFS protocol.
+
+Package: libsmbclient0
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 256
+Provides: libsmbclient (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Depends: samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.0), libc6 (>= 2.38), libndr6 (>= 2:4.17.2), libtalloc2 (>= 2.0.4~git20101213), libtevent0t64 (>= 0.15.0)
+Breaks: libsmbclient (<< 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Replaces: libsmbclient
+Filename: pool/main/s/samba/libsmbclient0_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 103716
+MD5sum: c199e03992a54ddb90b9686d7ea5102c
+SHA1: fb404b52ca69f92d6a3f382c8a39f4d93acd64a0
+SHA256: 30cfb4d3218d312eaa0db45e484dc4422af9c66595a913363ed206a2c22c76d7
+SHA512: 22bf7a29f2842298707b117399e1a45849166f5b7379a17e96cf5d76a92ea1c56dc4624f2c286b5cfa65f8f34ac5a5c37bc772dac1055352141b356a7c0f8526
+Homepage: https://www.samba.org
+Description: shared library for communication with SMB/CIFS servers
+ This package provides a shared library that enables client applications
+ to talk to Microsoft Windows and Samba servers using the SMB/CIFS
+ protocol.
+
+Package: libtalloc-dev
+Architecture: amd64
+Version: 2:2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 158
+Depends: libtalloc2 (= 2:2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1)
+Filename: pool/main/s/samba/libtalloc-dev_2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 78352
+MD5sum: 1d3fe210c9fc93350c0ddb8df3af293a
+SHA1: 3b2b54ce6a76c573218f497851ddf35f794cdef6
+SHA256: 2da783e538c4c7274672284032bb33849c2072ca832a1da41a080ad269764a70
+SHA512: 5c295289def3d17a6ef7cf0e619eb2e67baf388b6ea8609fc5ea4e5c515d5dcd152fcfd6ccb72c4c1a06c769d59e60e55cee974feda23a1ba2b032e22666f3fb
+Homepage: https://www.samba.org
+Description: hierarchical pool based memory allocator - development files
+ A hierarchical pool based memory allocator with destructors. It uses
+ reference counting to determine when memory should be freed.
+ .
+ This package contains the development files.
+
+Package: libtalloc2
+Architecture: amd64
+Version: 2:2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 133
+Depends: libc6 (>= 2.38)
+Filename: pool/main/s/samba/libtalloc2_2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 67084
+MD5sum: 439237bbdbd681661ab1e1c1fc5f0922
+SHA1: 7158347cfb6d2fd8656b64df0cce4a1b97080c08
+SHA256: 43430b6304cecf0c9b9613c02b191040432cd3586ba0e1bd58043852eb9457e9
+SHA512: 2fd7a8e5bef9119d8dac0d71a98ade056a93534278d12df4f6b7a696eb745cdfb34a726ed30e46546d491159560e2f56cb7b89414303249244fc6d195ee21fee
+Homepage: https://www.samba.org
+Description: hierarchical pool based memory allocator
+ A hierarchical pool based memory allocator with destructors. It uses
+ reference counting to determine when memory should be freed.
+
+Package: libtdb-dev
+Architecture: amd64
+Version: 2:1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 122
+Provides: tdb-dev
+Depends: libc6-dev, libtdb1 (= 2:1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1)
+Filename: pool/main/s/samba/libtdb-dev_1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 64500
+MD5sum: 63b1ae1b505ad0709ce6c8d4ec5e6cb8
+SHA1: 409a010acf31a6fb26e93d2de4b2043f9b8fb33b
+SHA256: 7deaa72cab20694726afa1b28e6b531224dd07873719e6651d629fc4bf5029ce
+SHA512: bf71f46952926c0974a103d9743aa66bb6c5c453d51445e1f4f887050075b9f43607efdbd31df54c6778815cbd6fd633875bf294d7374da5df9e3c3fe6c65145
+Homepage: https://www.samba.org
+Description: Trivial Database - development files
+ This is a simple database API. It is modelled after the structure
+ of GDBM. TDB features, unlike GDBM, multiple writers support with
+ appropriate locking and transactions.
+ .
+ This package contains the development files.
+
+Package: libtdb1
+Architecture: amd64
+Version: 2:1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 174
+Depends: libc6 (>= 2.34)
+Filename: pool/main/s/samba/libtdb1_1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 86552
+MD5sum: df5b2b9144299fa77eed6ca2f533eb66
+SHA1: 3502d0c05dde087749231cf23c3f7c804f73e0c0
+SHA256: 8c07d731a525d0b860193d2ee7d1df754cbd7aa20efd0c221157eca1769877a6
+SHA512: c729ac6d2f5b7f71921971b8887622cd8c3fe0a76bf85337dfe105ea56a89a2df544125e329ad5263c8114dc2cba9ce09a57ef4c28249aca4c75ed45b1f4c164
+Homepage: https://www.samba.org
+Description: Trivial Database - shared library
+ This is a simple database API. It is modelled after the structure
+ of GDBM. TDB features, unlike GDBM, multiple writers support with
+ appropriate locking and transactions.
+ .
+ This package contains the shared library file.
+
+Package: libtevent-dev
+Architecture: amd64
+Version: 2:0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 172
+Depends: libc6-dev, libtalloc-dev, libtevent0t64 (= 2:0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1)
+Filename: pool/main/s/samba/libtevent-dev_0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 67912
+MD5sum: 0e75097d8600a059cf09edfffe388b65
+SHA1: 3261699e05af121b1c80a71202646f6503e5d69a
+SHA256: d28f7673f77eb6827643cb630995d39160f7148270bbb4f8a72018e44731389e
+SHA512: ba11192aa975759cde360d30e8f4e0ed66f58ea7914d38d0e6a27119166a36168233926c6e7466089c59ce86c568f7509186ccd1acde5a2db6fdf05636c1248f
+Homepage: https://www.samba.org
+Description: talloc-based event loop library - development files
+ tevent is a simple library that can handle the main event loop for an
+ application. It supports three kinds of events: timed events, file
+ descriptors becoming readable or writable and signals.
+ .
+ Talloc is used for memory management, both internally and for private
+ data provided by users of the library.
+ .
+ This package provides the development files.
+
+Package: libtevent0t64
+Architecture: amd64
+Version: 2:0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 179
+Provides: libtevent0 (= 2:0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1)
+Depends: libc6 (>= 2.34), libtalloc2 (>= 2.1.0)
+Breaks: libtevent0 (<< 2:0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1~)
+Replaces: libtevent0
+Filename: pool/main/s/samba/libtevent0t64_0.17.4+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 82340
+MD5sum: c6435047ea4045392698b93d89e43cbb
+SHA1: 591769f8206b635c2c69abc2b4b59e387240bc8c
+SHA256: fd68f2650363f814c24dd90b23f6c4c8e2e9a4b2a83648baf361a5ce127ff7a6
+SHA512: 002fea15b1900fcc56a5ebdd022e3cbe1793e6703c35c8c7b4d42af1b064243c900505e976d484e0919751183638513896387a9471dab7617953cdea10890fa6
+Homepage: https://www.samba.org
+Description: talloc-based event loop library - shared library
+ tevent is a simple library that can handle the main event loop for an
+ application. It supports three kinds of events: timed events, file
+ descriptors becoming readable or writable and signals.
+ .
+ Talloc is used for memory management, both internally and for private
+ data provided by users of the library.
+ .
+ This package provides the shared library file.
+
+Package: libwbclient-dev
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libdevel
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 640
+Depends: libwbclient0 (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Breaks: samba-dev (<< 2:4.19.6+dfsg-2~)
+Replaces: samba-dev (<< 2:4.19.6+dfsg-2~)
+Filename: pool/main/s/samba/libwbclient-dev_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 120792
+MD5sum: 7e6296ac78e2f0af472a849e0df34757
+SHA1: 8db01236bc2b9ac2dfbf039bca7fc2c9084a3769
+SHA256: 959988ca2d93807d4e30da4119f6d3ae65d641523534852727e7f0112aa9d3b8
+SHA512: d11584aa80ff4e5f94e80da279b53875db50544323b82336875923e87c400f3033b9e30aa51d33ac6e90a97b7c8a2c2812c29aaf6802566de9a52f585a6a6580
+Homepage: https://www.samba.org
+Description: Samba winbind client library - development files
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package provides the development files (static library and headers)
+ required for building applications against libwbclient, a library for client
+ applications that interact via the winbind pipe protocol with a Samba
+ winbind server.
+
+Package: libwbclient0
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 156
+Depends: libbsd0 (>= 0.0), libc6 (>= 2.38)
+Filename: pool/main/s/samba/libwbclient0_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 75244
+MD5sum: 1db7e7794c8031becdce3c87d25a79ba
+SHA1: e9eea1affc37d47850f58709d0e8dffc97976567
+SHA256: 183d68604b03db439f5ba17767c96a1bbb0a4453b29e2decc7c7d6aac0de22e2
+SHA512: b64f41e443dab4e782075b3c3c5538d8865f457a235400832b159e9e539164ed6019e7693fbadc5f774c758257b26c65d1f4f7c22fcb7d13a3e3d1771d6f36db
+Homepage: https://www.samba.org
+Description: Samba winbind client library
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package provides a library for client applications that interact
+ via the winbind pipe protocol with a Samba winbind server.
+
+Package: python3-ldb
+Architecture: amd64
+Version: 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: python
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 198
+Depends: libldb2 (= 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1), python3 (<< 3.14), python3 (>= 3.13~), python3:any, libc6 (>= 2.25), libpython3.13 (>= 3.13.0~rc3), libtalloc2 (>= 2.0.4~git20101213)
+Breaks: python3-ldb-dev
+Replaces: python3-ldb-dev, python3-samba (= 2:4.21.2+dfsg-1)
+Filename: pool/main/s/samba/python3-ldb_2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 81264
+MD5sum: 6a1b7ed3e58af29539141a9b20cf558e
+SHA1: 1c58bd723e9497b8f5e28e576ffae19f2e8e8cbe
+SHA256: a78834a3baf0b7ddac73ee1a35c0d5d592d41eff1e4c8053e2ab8476840d802d
+SHA512: 7b8f7fe0d6159d47c898f2d5286f45259ef812893d0b1ce2550d83836c96d5338a4edea9144182a29c2355647141f87874fd6d57a1a03f492a390c3c4c7b034b
+Homepage: https://www.samba.org
+Description: Python 3 bindings for LDB
+ ldb is a LDAP-like embedded database built on top of TDB.
+ .
+ This package contains the Python 3 bindings for ldb.
+
+Package: python3-samba
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: python
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 20820
+Depends: python3-ldb (= 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), python3-tdb, python3-cryptography, python3 (<< 3.14), python3 (>= 3.13~), python3:any, libbsd0 (>= 0.0), libc6 (>= 2.34), libgnutls30t64 (>= 3.7.0), libldb2 (>= 2:2.10.0), libndr6 (>= 2:4.22.0~rc1), libpython3.13 (>= 3.13.0~rc3), libtalloc2 (>= 2.4.0), libtevent0t64 (>= 0.15.0), python3-talloc (>= 2.3.0)
+Recommends: tdb-tools
+Breaks: samba (<< 2:4.20.1+dfsg-2~), samba-common-bin (<< 2:4.20.1+dfsg-2~)
+Replaces: samba (<< 2:4.20.1+dfsg-2~), samba-common-bin (<< 2:4.20.1+dfsg-2~)
+Filename: pool/main/s/samba/python3-samba_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 2942100
+MD5sum: 70aa47c80299f06272f0e302f58a2e08
+SHA1: f96609085dfd4430eb06e355fa636d245e7c94d9
+SHA256: 2dcea0d1a78a7e137846eb60b388d8e75f049db8d01111d1374d724a8a3189b6
+SHA512: 8e491c912d380567db26f73d852beaf2db67281a16510030c48e1e8d58202b8ee193b640e759bb360cb6620f9a17ecc9754609778774278cb9c16c8d08209e6b
+Homepage: https://www.samba.org
+Description: Python 3 bindings for Samba
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains Python 3 bindings for most Samba libraries.
+
+Package: python3-talloc
+Architecture: amd64
+Version: 2:2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: python
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 117
+Depends: python3 (<< 3.14), python3 (>= 3.13~), libc6 (>= 2.4), libpython3.13 (>= 3.13.0~rc3), libtalloc2 (>= 2.0.4~git20101213)
+Breaks: python3-talloc-dev
+Replaces: python3-talloc-dev
+Filename: pool/main/s/samba/python3-talloc_2.5.0+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 56268
+MD5sum: 82ee4d6a5fb552843cdfabaf2d875b00
+SHA1: 395a736cbb112a63daab816b1e9449259214eb2b
+SHA256: 106264d98850e817a67721b790ea841a8d63813b8daa1d706ffd9aafc19d4ec6
+SHA512: d02f5b88c50996a3f9416da6c2ea621f3911ccab5de98e9b94da40f6de58abe51007a222b196f5803589f89e185ea2640987d88103e6d8b99a2fd9c874846f38
+Homepage: https://www.samba.org
+Description: hierarchical pool based memory allocator - Python3 bindings
+ A hierarchical pool based memory allocator with destructors. It uses
+ reference counting to determine when memory should be freed.
+ .
+ This package contains the Python 3 bindings.
+
+Package: python3-tdb
+Architecture: amd64
+Version: 2:1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: python
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 115
+Depends: python3 (<< 3.14), python3 (>= 3.13~), python3:any, libc6 (>= 2.4), libtdb1 (>= 1.3.11)
+Filename: pool/main/s/samba/python3-tdb_1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 58200
+MD5sum: 39ce0a497e4efdd7f183a2a6a688ea05
+SHA1: 650054490e8d39825617754d819976e69bc2dbc9
+SHA256: 23ee1deb21919f87d9db29385ae48493e5c9ad2c63210474307ba54913ae976a
+SHA512: 400b7accda7467fe9f9c98f65c8fa254609fab14d2d81e56aca9244b609d8343ebd48a2ef95ce29b3b6f579b473be4102ec00f2dcc127ac8d3bd3e04616f8ac7
+Homepage: https://www.samba.org
+Description: Python3 bindings for TDB
+ This is a simple database API. It is modelled after the structure
+ of GDBM. TDB features, unlike GDBM, multiple writers support with
+ appropriate locking and transactions.
+ .
+ This package contains the Python3 bindings.
+
+Package: registry-tools
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 176
+Depends: samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libc6 (>= 2.34), libndr6 (>= 2:4.17.2), libpopt0 (>= 1.14), libreadline8t64 (>= 6.0), libtalloc2 (>= 2.0.4~git20101213)
+Filename: pool/main/s/samba/registry-tools_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 72028
+MD5sum: ff7a38350c2fd802f71b20c52b79738c
+SHA1: 57b7b70033fc88ceee53b27b72273bf1e692e845
+SHA256: fe8bba63e3b08ca2b8091e68bbf45d8642f344969e911d4aa0ee6f319ff654f2
+SHA512: 6579d991901c74c806d0fee39bb5f742fe48658a6539f9a4594f8b3228c1e9369aa4ee290fba2aad50dddb4c7583cd01923cc746999a667b9c53d20454a18dcb
+Homepage: https://www.samba.org
+Description: tools for viewing and manipulating the Windows registry
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains tools for viewing and manipulating the binary
+ "registry" found on Windows machines, both locally and remote.
+
+Package: samba-ad-dc
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: foreign
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 209
+Pre-Depends: init-system-helpers (>= 1.54~)
+Depends: samba (= 2:4.25.3+dfsg-1~bpo13+1+harden1), python3-samba (= 2:4.25.3+dfsg-1~bpo13+1+harden1), python3-dnspython, samba-dsdb-modules (= 2:4.25.3+dfsg-1~bpo13+1+harden1), winbind (= 2:4.25.3+dfsg-1~bpo13+1+harden1), python3:any, libbsd0 (>= 0.6.0), libc6 (>= 2.34), libldb2 (>= 0.9.21), libpopt0 (>= 1.14), libtalloc2 (>= 2.0.4~git20101213), libtevent0t64 (>= 0.9.16), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Recommends: samba-ad-provision, python3-gpg
+Suggests: bind9, bind9utils, ldb-tools, time-daemon | chrony | ntpsec
+Conflicts: samba (<< 2:4.20.1+dfsg-2~)
+Breaks: samba-ad-provision (<< 2:4.25.3+dfsg), samba-common-bin (<< 2:4.20.1+dfsg-2~)
+Replaces: samba-common-bin (<< 2:4.20.1+dfsg-2~)
+Enhances: bind9, ntpsec
+Filename: pool/main/s/samba/samba-ad-dc_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 83484
+MD5sum: b4eb9b5f5d6fa22610efbdd8b208f754
+SHA1: 958f2f88c4e3eaad7a4f0324ab1a657746a6458a
+SHA256: e9341faa7d0e8bce104290f02b7b72086b4fd9f7b3f89a296fd122c551a5c4fc
+SHA512: ca7a41a7660a9cf7eb50f248c474ed7fa806b7f6d3c6406968d44ce8fcfee6c3ba95d72bcc8d776e017b61895b8fc9b477abbad89a88d679d736e55ff2f16db1
+Homepage: https://www.samba.org
+Description: Samba control files to run AD Domain Controller
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package contains control files to run an Active Directory Domain
+ Controller (AD DC).  For now, this is just a metapackage pulling in
+ all the required dependencies.
+
+Package: samba-ad-provision
+Architecture: all
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: foreign
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 17411
+Depends: python3-markdown
+Filename: pool/main/s/samba/samba-ad-provision_4.25.3+dfsg-1~bpo13+1+harden1_all.deb
+Size: 512300
+MD5sum: c2df24fb4093b270a9f40de451350980
+SHA1: 91241e7d373ee8bc44e74361547e0894efaf5b3e
+SHA256: 7cd20885635dcb0c3cbab2b16e65e2bff5631cac0859a6094f5c391b6945d9c8
+SHA512: b7a99081103da0d62cf6c1f4e20a988ee8d4f8e99d40a4eaf318f0284e3178fc1ec423423b50f15e8c91dfbec040be8c2b7429fdc8cf159ce9f1bcf69c81dd91
+Homepage: https://www.samba.org
+Description: Samba files needed for AD domain provision
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package contains files to setup an Active Directory Domain
+ Controller (AD DC).
+
+Package: samba-common-bin
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 5269
+Provides: winexe (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Depends: samba-common, libbsd0 (>= 0.4.0), libc6 (>= 2.38), libcups2t64 (>= 1.7.0), libgnutls30t64 (>= 3.7.0), libjansson4 (>= 2.14), libldap2 (>= 2.6.2), libncurses6 (>= 6), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libreadline8t64 (>= 6.0), libsmbldap2 (>= 2:4.16.6), libtalloc2 (>= 2:2.4.4), libtdb1 (>= 1.2.7+git20101215), libtevent0t64 (>= 0.15.0), libtinfo6 (>= 6), libwbclient0 (>= 2:4.0.3+dfsg1), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Recommends: python3-samba
+Suggests: heimdal-clients
+Breaks: samba (<< 2:4.20.1+dfsg-2~), samba-libs (<< 2:4.19.0~), winexe (<< 2:4.21.1+dfsg-3~)
+Replaces: samba (<< 2:4.20.1+dfsg-2~), samba-libs (<< 2:4.19.0~), winexe (<< 2:4.21.1+dfsg-3~)
+Filename: pool/main/s/samba/samba-common-bin_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 1390256
+MD5sum: a3120bedf6b61b1bb6ca897aff474d1e
+SHA1: 93fb8e9ed77e8e26f20735bc813baa12cef9cd69
+SHA256: 8d4695d8ad48629b95e50b76b29a1ebf40b485921514a30f2c73fafc1567be87
+SHA512: c94dd8b89e99b6eb6432c2e7bf92ca997320c0e41e649e45cb798de6e2764d9e5f7906e896dbab6933a01875770e43b9a650edcd1851ea2fae0e617291517d9b
+Homepage: https://www.samba.org
+Description: Samba common files used by both the server and the client
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains the common files that are used by both the server
+ (provided in the samba package) and the client (provided in the smbclient
+ package).
+
+Package: samba-common
+Architecture: all
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: foreign
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 156
+Depends: ucf
+Recommends: samba-common-bin
+Filename: pool/main/s/samba/samba-common_4.25.3+dfsg-1~bpo13+1+harden1_all.deb
+Size: 99320
+MD5sum: ccfd0f75d761cf045aa58fc590542b1f
+SHA1: cab88dbcbca6e99a857c0581e96da0dfbe9c3319
+SHA256: 244cd759f600b461cef36adb03a07d8dac74c520723437b6845e761cac101009
+SHA512: e23fd5a083ceb09363868b20f97cf43d4d1ee4754b1c7da7b363271d20be0af32993adf271a1a2ae3929aa997fbde8af8b635341cbcf55a993c90d2a418243e2
+Homepage: https://www.samba.org
+Description: common files used by both the Samba server and client
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package contains common files used by all parts of Samba.
+
+Package: samba-dev
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: devel
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 1459
+Depends: libc6-dev, libldb-dev, libpopt-dev, libtalloc-dev, libtdb-dev, libtevent-dev, libwbclient-dev, samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Filename: pool/main/s/samba/samba-dev_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 215296
+MD5sum: 225bebb1fefa5d5f36a1fd27e8bcee2d
+SHA1: 656bb51e528bf54838b8600a79eebd671819db3e
+SHA256: 1e676f195037626c0d46af7e1db2fd8fa665f50bb9d81c6d4295898abd182f01
+SHA512: 57ab733b79674fa26daadae6964d0d5e4c0f2659ece01ff968f63c599a6ba3146771387d62f22e328dd85bc1ee2020bd58aec3cdc8f93add9c46903b146bc669
+Homepage: https://www.samba.org
+Description: tools for extending Samba
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains include files shared by the various Samba-based
+ libraries.
+
+Package: samba-dsdb-modules
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 1736
+Depends: samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libldb2 (= 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.0), libc6 (>= 2.38), libgnutls30t64 (>= 3.8.2), libgpgme11t64 (>= 1.23.2), libndr6 (>= 2:4.20.0~rc1), libtalloc2 (>= 2.0.4~git20101213), libtdb1 (>= 1.3.14), libtevent0t64 (>= 0.15.0)
+Enhances: libldb2
+Filename: pool/main/s/samba/samba-dsdb-modules_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 362872
+MD5sum: ff51101c351fee38bab2ef695b8f613f
+SHA1: 2b7b9930483057311c12e945881fa7346c9d8a7a
+SHA256: 697780eb564aca94e9499e94df510178c1e09ca0943ceb8ccb551d81283a5e29
+SHA512: 7499c73a1716fd90d873bf4501beb68004ff46cf1fb6ea2f7b24bb992c279fda64bdf8a040a082175f852c2dfef21ad1f1664fe06560f9b08746d375f6eca5af
+Homepage: https://www.samba.org
+Description: Samba Directory Services Database
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains LDB plugins which add support for various Active
+ Directory features to the LDB library.
+
+Package: samba-libs
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 26820
+Provides: libndr5 (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libndr6 (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libsmbldap2 (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Depends: libacl1 (>= 2.2.23), libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libbsd0 (>= 0.5.0), libc6 (>= 2.38), libcap2 (>= 1:2.10), libcrypt1 (>= 1:4.1.0), libgnutls30t64 (>= 3.8.2), libicu76 (>= 76.1-1~), libjansson4 (>= 2.14), libkeyutils1 (>= 1.5.9), libldap2 (>= 2.6.2), libldb2 (= 2:2.11.0+samba4.25.3+dfsg-1~bpo13+1+harden1), libpam0g (>= 0.99.7.1), libpopt0 (>= 1.14), libsystemd0, libtalloc2 (>= 2:2.5.0), libtdb1 (>= 1.3.17), libtevent0t64 (>= 2:0.17.1), libtirpc3t64 (>= 1.0.2), libwbclient0 (>= 2:4.5.0+dfsg), zlib1g (>= 1:1.1.4)
+Breaks: sssd-ad (<< 2.9.4-1+b1), sssd-ad-common (<< 2.9.4-1+b1), sssd-ipa (<< 2.9.4-1+b1)
+Filename: pool/main/s/samba/samba-libs_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 6323904
+MD5sum: ac8d75de8e86e9501702cfbb2ea8bca8
+SHA1: b88ff70c04b82182c6c85cedc12b451a32e32edd
+SHA256: a2269f91ab692952702d6f7ebcb851f101c9f56f65cbe444811f8a3647250574
+SHA512: b518e989537be39c08152e2a4ba2d1ba4cb3e611717119d7865f4aea5154bf12a5a7d421479a1308f05d837f4fc433c2d23aa0eb0d1dea6b78d53de5a5719265
+Homepage: https://www.samba.org
+Description: Samba core libraries
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains the shared libraries.
+
+Package: samba-testsuite
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 10970
+Depends: samba-common-bin, samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), ctdb (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.4.0), libc6 (>= 2.38), libgnutls30t64 (>= 3.8.2), libldb2 (>= 2:2.10.0), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libreadline8t64 (>= 6.0), libsmbclient0 (>= 2:4.20.0~rc1), libtalloc2 (>= 2:2.4.4), libtdb1 (>= 1.2.7+git20101215), libtevent0t64 (>= 0.15.0), libwbclient0 (>= 2:4.0.3+dfsg1), python3-samba (= 2:4.25.3+dfsg-1~bpo13+1+harden1), winbind (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Suggests: subunit
+Breaks: samba-libs (<< 2:4.19.0~)
+Replaces: samba-libs (<< 2:4.19.0~)
+Filename: pool/main/s/samba/samba-testsuite_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 2438820
+MD5sum: e8876b250f90fe245a994d246a7f5d30
+SHA1: 17056af1a366602db28b7b3f98a57e3168042269
+SHA256: d3879f11fdaa467ef88c314d24a1c008a9c1a7c60b93b50769dae747a473a934
+SHA512: 4849eff107794ca32c72816df25b8f50a791f30257ed723ffe7c4550b77ea1970b3b53c1c3d9e831b4afb02fc56dcadf5eda6e6015654cfe77c8d11707855716
+Homepage: https://www.samba.org
+Description: test suite from Samba
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package contains programs for testing the reliability and speed
+ of SMB servers, Samba in particular.
+
+Package: samba-vfs-ceph
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 310
+Depends: samba (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.0), libc6 (>= 2.34), libcephfs2 (>= 16.2.6+ds), libtalloc2 (>= 2.0.4~git20101213), libtevent0t64 (>= 0.15.0), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Breaks: samba-vfs-modules (<< 2:4.20.2+dfsg-3~)
+Replaces: samba-vfs-modules (<< 2:4.20.2+dfsg-3~)
+Enhances: samba
+Filename: pool/main/s/samba/samba-vfs-ceph_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 114576
+MD5sum: ad5fd29358caff61815773924d7b1b3a
+SHA1: 7315c78d2b7d9169b859c057f1d3538626ebdc74
+SHA256: 6ef25f705570522f9c5a463ffb9283677ca6a8e98c78c5118741ca9796ccc3b7
+SHA512: 6d5b90b25bb89014dbafde1c513f751e2c117ceed612b16e19fb0184689b9c0b2a8efeb1df400663d2700742af08ad41ed993a1f98a6d0c58fb5d48f9deae227
+Homepage: https://www.samba.org
+Description: Samba Virtual FileSystem ceph modules
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ Virtual FileSystem modules are stacked shared libraries extending the
+ functionality of Samba. This package provides vfs_ceph and vfs_ceph_snapshots
+ modules.
+
+Package: samba-vfs-glusterfs
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 169
+Depends: samba (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libc6 (>= 2.38), libgfapi0 (>= 11.1), libtalloc2 (>= 2.0.4~git20101213), libtevent0t64 (>= 0.15.0), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Breaks: samba-vfs-modules (<< 2:4.20.2+dfsg-3~), samba-vfs-modules-extra (<< 2:4.20.2+dfsg-3~)
+Replaces: samba-vfs-modules (<< 2:4.20.2+dfsg-3~), samba-vfs-modules-extra (<< 2:4.20.2+dfsg-3~)
+Enhances: samba
+Filename: pool/main/s/samba/samba-vfs-glusterfs_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 76516
+MD5sum: 3367abc95cdeef175de41e2615c97f99
+SHA1: 36dbdcf7a1ce39f7e942db3e97be0651b1a6c362
+SHA256: ca66b68bb0906074002e0bfedfe853f1b50423cb3ddb17b052e00accfb1a5cf7
+SHA512: 2b31bc681e0c115142b7e060de94131aae3b2bfbe4c4f52139bc7021d07a80542065fa8db4c0bccca57e9de666fe178cf998baf1c1a4041e65c1840c30fd9327
+Homepage: https://www.samba.org
+Description: Samba Virtual FileSystem glusterfs modules
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ Virtual FileSystem modules are stacked shared libraries extending the
+ functionality of Samba. This package provides vfs_glusterfs and
+ vfs_glusterfs_fuse modules.
+
+Package: samba-vfs-modules
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: oldlibs
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 70
+Filename: pool/main/s/samba/samba-vfs-modules_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 50008
+MD5sum: 3bccbcd450152f50ba34c81e274e80b9
+SHA1: c384f397615f0ac4d4052951cbb6bece6a488741
+SHA256: 512dc4dcf49c0576565fe13caa66290805735f490c39154479ec6f1f7ae801b0
+SHA512: ed85295377ab9d93bdca58b84535e26c6d35458ab3cd9c39ae3b1a9aeb78c8c23deb6afd43798607e6adadebbadcd36085dc69190afa063170dae209b95da3a9
+Homepage: https://www.samba.org
+Description: Samba Virtual FileSystem plugins (transitional package)
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ Virtual FileSystem modules are stacked shared libraries extending the
+ functionality of Samba.  This package used to provide VFS modules for
+ samba, but since version 4.20.2+dfsg-3, most of the modules were merged
+ into main samba package, or into their own separate packages -
+ samba-vfs-ceph and samba-vfs-glusterfs.
+ .
+ This package can safely be removed.
+
+Package: samba
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 5122
+Pre-Depends: init-system-helpers (>= 1.54~)
+Depends: passwd, samba-common, samba-common-bin (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libbsd0 (>= 0.6.0), libc6 (>= 2.38), libcups2t64 (>= 1.7.0), libdbus-1-3 (>= 1.10), libgnutls30t64 (>= 3.7.0), libldap2 (>= 2.6.2), libldb2 (>= 2:2.10.0), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libtalloc2 (>= 2:2.4.4), libtdb1 (>= 1.2.7+git20101215), libtevent0t64 (>= 0.15.0), libtirpc3t64 (>= 1.0.2), liburing2 (>= 2.3), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Suggests: ctdb, ufw, winbind, python3-samba, samba-vfs-ceph, samba-vfs-glusterfs, attr
+Breaks: samba-ad-dc (<< 2:4.20.1+dfsg-2~), samba-ad-provision (<< 2:4.25.3+dfsg), samba-libs (<< 2:4.19.0~), samba-vfs-modules (<< 2:4.20.2+dfsg-3~)
+Replaces: samba-libs (<< 2:4.19.0~), samba-vfs-modules (<< 2:4.20.2+dfsg-3~)
+Filename: pool/main/s/samba/samba_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 1237740
+MD5sum: 51e0f148b9e7c9fdb0c2984aded072a8
+SHA1: 0dc359af770be90f35f5b4f8c7de73b7c9dcff73
+SHA256: 99d6c94ac202b6e71e39067b07adf44f4b17f197f97eb05af99a6ccc5f91f384
+SHA512: 8a5a5c66585d128404a9f6e96fef7a4c5315ebe36fdc5f3750acca17ccabed776e2ff9ec7e2ae537cbd7aa813f43e418370b278b0da1a212987af6b9717bf76f
+Homepage: https://www.samba.org
+Description: SMB/CIFS file, print, and login server for Unix
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.  Samba can also function
+ as an Active Directory or NT4-style domain controller, and can integrate
+ with Active Directory realms or NT4 domains as a member server.
+ .
+ This package provides the components necessary to use Samba as a stand-alone
+ file and print server or as an NT4 domain controller.  For use in an NT4
+ domain or Active Directory realm, you will also need the winbind package.
+ To use samba as an Active Directory domain controller (AD DC), please install
+ samba-ad-dc package.
+ .
+ This package is not required for connecting to existing SMB/CIFS servers
+ (see smbclient) or for mounting remote filesystems (see cifs-utils).
+
+Package: smbclient
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 2106
+Provides: samba-client
+Depends: samba-common, samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libarchive13t64 (>= 3.0.4), libbsd0 (>= 0.0), libc6 (>= 2.38), libgnutls30t64 (>= 3.7.0), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libreadline8t64 (>= 6.0), libsmbclient0 (>= 2:4.10.0+dfsg), libtalloc2 (>= 2.4.0), libtevent0t64 (>= 0.15.0)
+Suggests: cifs-utils, heimdal-clients
+Filename: pool/main/s/samba/smbclient_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 484240
+MD5sum: bb274b0ecedd19589a54b3034e6f97c7
+SHA1: c2ffbc65f591f06a941b31c8e67a136ed861bb12
+SHA256: 6c7733a7174adc2645db0ce6cb0ebe9c83f58a7c0976a3b80f53bb0d530929a0
+SHA512: 4d388196a474204263ddb509fb3becb50dfa90e86c92497a2ea98afcaf813f9dc697d667a59de677dccd37dc47e8327524c33b070b6591fdd80dc85d19e7c5bf
+Homepage: https://www.samba.org
+Description: command-line SMB/CIFS clients for Unix
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file and printer sharing with
+ Microsoft Windows, OS X, and other Unix systems.
+ .
+ This package contains command-line utilities for accessing Microsoft
+ Windows and Samba servers, including smbclient, smbtar, and smbspool.
+ Utilities for mounting shares locally are found in the package
+ cifs-utils.
+
+Package: tdb-tools
+Architecture: amd64
+Version: 2:1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1
+Priority: optional
+Section: utils
+Source: samba (2:4.25.3+dfsg-1~bpo13+1+harden1)
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 153
+Depends: libc6 (>= 2.38), libtdb1 (>= 1.2.11)
+Filename: pool/main/s/samba/tdb-tools_1.4.15+samba4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 69504
+MD5sum: 69818f748240cf4e5e0b5e67ad425e12
+SHA1: b7a91862d8ed6f853b07371fb97763d88e386c07
+SHA256: 6ebe768ee55b30f116313445e6dc82b35c35b2847d3b13f12fd7a6099f98cd38
+SHA512: fd155c4ceb06287e9c4e4ea4cc294dcd471a269a73010f9767cc7653c6ec08c8e49c92a90c2c18841dcfc0d949eee128c97b41435060e28dccff8755d4db7a8a
+Homepage: https://www.samba.org
+Description: Trivial Database - bundled binaries
+ This is a simple database API. It is modelled after the structure
+ of GDBM. TDB features, unlike GDBM, multiple writers support with
+ appropriate locking and transactions.
+ .
+ This package contains bundled test and utility binaries
+
+Package: winbind
+Architecture: amd64
+Version: 2:4.25.3+dfsg-1~bpo13+1+harden1
+Multi-Arch: allowed
+Priority: optional
+Section: net
+Source: samba
+Maintainer: Debian Samba Maintainers <pkg-samba-maint@lists.alioth.debian.org>
+Installed-Size: 1634
+Pre-Depends: init-system-helpers (>= 1.54~)
+Depends: samba-common, samba-common-bin (= 2:4.25.3+dfsg-1~bpo13+1+harden1), libwbclient0 (= 2:4.25.3+dfsg-1~bpo13+1+harden1), passwd, libbsd0 (>= 0.6.0), libc6 (>= 2.38), libgnutls30t64 (>= 3.7.0), libldap2 (>= 2.6.2), libldb2 (>= 0.9.21), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libsmbldap2 (>= 2:4.16.6), libtalloc2 (>= 2.4.0), libtdb1 (>= 1.2.7+git20101215), libtevent0t64 (>= 0.15.0), samba-libs (= 2:4.25.3+dfsg-1~bpo13+1+harden1)
+Suggests: libnss-winbind, libpam-winbind
+Enhances: libkrb5-26t64-heimdal
+Filename: pool/main/s/samba/winbind_4.25.3+dfsg-1~bpo13+1+harden1_amd64.deb
+Size: 439296
+MD5sum: 4405fb49a9cf416a91ba4c4d6fe85f4b
+SHA1: 03cd44d82a3e72eac3a573da3db946106f546145
+SHA256: 3aab79692ecde44b5ca38b1fd620fd2bfe15c5d358a603095faa8755bb37fa7f
+SHA512: 051bc4f0fe1d34fa8bd45d5084ced7d2c1203346e59f77e47a1d05166df6c090e49f609b4555da52d04ec09f6617c24cf90c7ea0e4a661f8356667694e3d5210
+Homepage: https://www.samba.org
+Description: service to resolve user and group information from Windows NT servers
+ Samba is an implementation of the SMB/CIFS protocol for Unix systems,
+ providing support for cross-platform file sharing with Microsoft Windows, OS X,
+ and other Unix systems.  Samba can also function as a domain controller
+ or member server in Active Directory or NT4-style domains.
+ .
+ This package provides winbindd, a daemon which integrates authentication
+ and directory service (user/group lookup) mechanisms from a Windows
+ domain on a Linux system.
+ .
+ Winbind based user/group lookups via /etc/nsswitch.conf can be enabled via
+ the libnss-winbind package. Winbind based Windows domain authentication can
+ be enabled via the libpam-winbind package.
+

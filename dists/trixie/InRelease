@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: trixie
+Components: main
+Date: Sun, 13 Dec 2026 17:07:24 +0000
+Description: Samba AD with the HardenSamba patches, for Debian 13
+Label: HardenSamba-Samba
+Origin: HardenSamba-Samba
+Suite: trixie
+MD5Sum:
+ 2a9e0257d4b867617aae22b33c73f5b3            50055 main/binary-amd64/Packages
+ ee98212dbbc64c9ae1045da1fc6079ea            12554 main/binary-amd64/Packages.gz
+SHA1:
+ 526dd30b2d56d1d7995547f04a022e564348a8ae            50055 main/binary-amd64/Packages
+ eecfa92189f9f47ab116b3c86f555d691361be68            12554 main/binary-amd64/Packages.gz
+SHA256:
+ 2127c4b065b4ae6c39bae2a959b1166341cab4f48eaf9f1148638ae2ebd12f80            50055 main/binary-amd64/Packages
+ 515e06d8689247aad22bc51821e9a8750a89322ef63e6b5e9a68b8ed34c9cd82            12554 main/binary-amd64/Packages.gz
+SHA512:
+ 30c72830497e66606cddd4f480d49b35b1c5e4199ab14966ebba31d8d96a2425754b1f6ff7f531f470d7926aafeee9fbb90fa15fc6d9d7f7b50948f7eb8f23b9            50055 main/binary-amd64/Packages
+ da1c7f664f388b4aea925b512ff3933b7c144c7f4ed39c675bfb77171a61dc2c7025045262b83b52ea280278561976c0278bb6460ea01a656bdb7f07bb938320            12554 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEDIFm6asWC6z7PlxjHjjpkw2MvOUFAmse0MwACgkQHjjpkw2M
+vOWnLQ//QqCnn2W0XZ9MERmVL2R2cJ/lSUZJdNp5gCgkOQgiEU7h9e1s3x01xfhY
+V0RpzRRm+wfG3NMh8CqJA6ZSi9X0+xlQy6Hm6wX6tdJzgibP1FRQgmJgQokcydIo
+Pvn3paP+4rrWjFOsO95ZkbDo4RcDe3KIahRgLU81Fjx6rf7W91xoBp58Mhu2Xe+m
+tMxeuZuloGymw5Is4umBZFT0ur/bWfAsNucImRj/fBF2T08adnd0PU++TkTinrUK
+VqkGzkugNF9qnU14H7HcLO0xyWOfZYoyX0syP+dturUn6zEHtrjJXhqGMAL5FLnL
+3Xn5z55IkDwoVwtaZ8zJtrtr0mIuWfEQPNTyfTl6s9nJ3/tlXFPPZHrU3pNPThI1
+nnBP2yPshJ7s44IvnObqiq5Iw9Bux3cWdfKi7QY9CRtrpC2oWc1MBRxITMzeYyHi
+ZsHy5BGctZTiHIaxssn+AYbyUQeSZwt3TeQP1zbyLzKpVhVZ3e34YwDXrc4eSRhF
+7qKEbF/Syz/pFW0R7vl0dN9BLARoiMklIE+cv1UXFjMOwnU806LIcN3LzF+n2+nE
+csfCO3+Kp7XR9b6SbHMgihTfYdzZ23wCyPETN6z+45ixL7xYcXcjqcI9S7vRUj0q
+Gl3fwuKwzcfkQ/KjCozfUih7QoYaok/xrcFdXYvNK4LbBAeq27A=
+=2V1t
+-----END PGP SIGNATURE-----
